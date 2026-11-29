@@ -31,6 +31,12 @@
 
 Di solito un impianto di irrigazione in Home Assistant è un groviglio di helper, sensori template e automazioni che solo chi le ha scritte capisce. **Irrigazione AI** lo sostituisce con un'unica integrazione. Le valvole, i sensori di umidità e il meteo li scegli da un wizard. Lei decide quando partire e quanto irrigare ogni zona, ti avvisa sul telefono e tiene il conto dell'acqua.
 
+<p align="center">
+  <sub>Irrigazione AI è gratuita e open source, con tutte le funzioni incluse, e resterà così.<br>
+  Se ti fa risparmiare acqua (e automazioni), puoi offrirmi un caffè: è gradito, mai richiesto.</sub><br>
+  <a href="https://buymeacoffee.com/acaonweb"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="36"></a>
+</p>
+
 ## ✨ Cosa sa fare
 
 ### 🧭 Un wizard al posto delle automazioni

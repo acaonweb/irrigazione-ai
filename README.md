@@ -31,6 +31,12 @@
 
 An irrigation system in Home Assistant is usually a tangle of helpers, template sensors and automations that only the person who wrote them understands. **Irrigazione AI** replaces it with a single integration. You pick the valves, the moisture sensors and the weather in a wizard. It decides when to start and how much to water each zone, notifies you on your phone and keeps track of the water used.
 
+<p align="center">
+  <sub>Irrigazione AI is free and open source, every feature included, and it will stay that way.<br>
+  If it saves you water (and automations), you can buy me a coffee — it's appreciated, never required.</sub><br>
+  <a href="https://buymeacoffee.com/acaonweb"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="36"></a>
+</p>
+
 > The name is Italian ("irrigazione" means irrigation). The whole integration — forms, entities, cards, notifications, Live Activities and calendar — is available in English and Italian.
 
 ## ✨ What it does
