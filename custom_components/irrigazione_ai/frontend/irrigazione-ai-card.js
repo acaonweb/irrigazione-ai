@@ -9,7 +9,7 @@
  * Opzioni comuni: entity (sensore "Stato" dell'impianto, facoltativo), title.
  */
 
-const CARD_VERSION = "0.17.0";
+const CARD_VERSION = "0.18.0";
 
 // Ultimi dati caricati, per card (sopravvive al cambio di vista/dashboard):
 // la card si mostra subito con questi e intanto si aggiorna.
@@ -345,10 +345,17 @@ class IrrigazioneAiCard extends IrrigazioneAiBase {
     const glow = problem ? "glow-red" : on ? "glow-blue" : (m !== null && m < dryAt ? "glow-red" : "");
     const chips = [];
     if (problem) chips.push(`<span class="chip red">⚠️ ${esc(problem)}</span>`);
-    if (on && end && this._time(end.state)) chips.push(`<span class="chip blue">${t.ends} ${this._time(end.state)}</span>`);
-    chips.push(`<span class="chip">⏱ ${planned === null ? "–" : planned + " " + t.min}</span>`);
+    // Dose a litri: l'ora di fine è una stima e si vede l'avanzamento in litri
+    const dose = end && end.attributes && end.attributes.liters_target ? end.attributes : null;
+    const byLiters = dose && !dose.fallback_to_time;
+    const dur = this._s(z.duration);
+    const litersZone = dur && dur.attributes && dur.attributes.liters_dose;
+    if (on && end && this._time(end.state)) chips.push(`<span class="chip blue">${t.ends} ${byLiters ? "~" : ""}${this._time(end.state)}</span>`);
+    if (on && byLiters) chips.push(`<span class="chip blue">💧 ${this._fmt(dose.liters_done || 0)} / ${this._fmt(dose.liters_target)} L</span>`);
+    const plannedL = litersZone && planned !== null ? Number(dur.attributes.liters) : null;
+    chips.push(`<span class="chip">${plannedL ? `🎯 ${this._fmt(plannedL)} L · ~` : "⏱ "}${planned === null ? "–" : planned + " " + t.min}</span>`);
     if (ai !== null) chips.push(`<span class="chip">🤖 ${ai === 0 ? t.skip : ai + " " + t.min}</span>`);
-    if (water) chips.push(`<span class="chip">💧 ${this._fmt(water)} L</span>`);
+    if (water && !(on && byLiters)) chips.push(`<span class="chip">💧 ${this._fmt(water)} L</span>`);
     const bat = battery ? this._num(battery) : null;
     if (bat !== null) chips.push(`<span class="chip">${bat > 80 ? "🟢" : bat > 40 ? "🟡" : "🔴"} ${t.battery} ${Math.round(bat)}%</span>`);
     return `

@@ -38,6 +38,7 @@
           "days": "Days (only with 'Chosen days')",
           "learning": "Self-learning",
           "flow_sensor": "Flow sensor",
+          "liters_dose": "Water by liters",
           "formula": "Zone formula"
         },
         "data_description": {
@@ -55,6 +56,7 @@
           "days": "Ignored with the other choices",
           "learning": "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card",
           "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
+          "liters_dose": "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time",
           "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
         }
       },
@@ -160,6 +162,7 @@
       "min_greater_than_max": "The minimum duration is greater than the maximum.",
       "formula_invalid": "The formula does not work: {error}",
       "flow_sensor_unit": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
+      "liters_dose_needs_sensor": "Water by liters needs a flow sensor on the zone.",
       "invalid_auth": "The API key was rejected ({error}). Check that it was copied whole, that it is still active and that the project can use the chosen model.",
       "cannot_connect": "Cannot reach the service: {error}",
       "ai_failed": "The test request failed: {error}",
@@ -300,6 +303,7 @@
             "days": "Days (only with 'Chosen days')",
             "learning": "Self-learning",
             "flow_sensor": "Flow sensor",
+            "liters_dose": "Water by liters",
             "formula": "Zone formula"
           },
           "data_description": {
@@ -317,6 +321,7 @@
             "days": "Ignored with the other choices",
             "learning": "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card",
             "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
+            "liters_dose": "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time",
             "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
           }
         },
@@ -337,6 +342,7 @@
             "days": "Days (only with 'Chosen days')",
             "learning": "Self-learning",
             "flow_sensor": "Flow sensor",
+            "liters_dose": "Water by liters",
             "formula": "Zone formula"
           },
           "data_description": {
@@ -354,6 +360,7 @@
             "days": "Ignored with the other choices",
             "learning": "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card",
             "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
+            "liters_dose": "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time",
             "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
           }
         }
@@ -363,7 +370,8 @@
         "valve_in_use": "This valve is already used by another zone.",
         "min_greater_than_max": "The minimum duration is greater than the maximum.",
         "formula_invalid": "The formula does not work: {error}",
-        "flow_sensor_unit": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter)."
+        "flow_sensor_unit": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
+        "liters_dose_needs_sensor": "Water by liters needs a flow sensor on the zone."
       },
       "abort": {
         "reconfigure_successful": "Zone updated."

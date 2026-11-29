@@ -96,7 +96,8 @@ Ogni soglia si cambia o si spegne, e **ogni controllo usa solo i dati che ci son
 Hai un sensore di portata o un contatore d'acqua smart sulla linea di una zona? Aggiungilo alla zona e:
 - i litri sono **misurati** invece che stimati, nel registro, nei contatori e nella dashboard Energia;
 - la portata della zona **si tara da sola** con le misure;
-- arrivano gli **avvisi**: acqua che passa a valvola chiusa (perdita), poca o niente acqua a valvola aperta (rubinetto chiuso, gocciolatori intasati), molta più acqua del solito (tubo rotto; la zona si chiude subito).
+- arrivano gli **avvisi**: acqua che passa a valvola chiusa (perdita), poca o niente acqua a valvola aperta (rubinetto chiuso, gocciolatori intasati), molta più acqua del solito (tubo rotto; la zona si chiude subito);
+- se vuoi, la zona **irriga a litri**: la valvola si chiude quando sono passati i litri decisi da formula o AI, qualunque sia la pressione.
 
 Funziona con i sensori di portata (L/min, L/h, m³/h, gal/min…) e con i contatori che salgono sempre (L, m³, gal, ft³…), riconosciuti dall'unità di misura. Senza sensore, o se smette di rispondere, i litri si contano come prima: minuti × portata.
 
@@ -456,6 +457,13 @@ Dentro l'integrazione tutto viene convertito in litri, qualunque sia l'unità. I
 
 Un'apertura con un avviso non cambia la portata tarata: un guasto non è la portata vera della zona.
 
+**Irrigare a litri.** Accendi *Dose a litri* nel form della zona (serve il sensore di portata) e la valvola non si chiude più dopo un certo numero di minuti, ma quando sono passati i litri giusti. Utile se la pressione cambia durante il giorno o fra le stagioni.
+- **Quanti litri.** L'AI decide già in litri: si usano quelli, moltiplicati per il fattore dell'autoapprendimento se è acceso. Con la formula, che dà minuti, i litri sono minuti × portata tarata (20 min × 0,7 L/min = 14 L). In ogni caso mai meno di quanto darebbe la durata minima né più della massima.
+- **Il tempo resta.** L'ora di fine diventa una stima (litri mancanti ÷ portata), e la **durata massima** resta come limite di sicurezza: a quel punto la valvola si chiude anche se i litri non sono arrivati.
+- **Se qualcosa non va** la zona finisce **a tempo**, con i minuti previsti, come se non avesse il sensore: quando il sensore smette di rispondere durante l'irrigazione, o quando vede poca o niente acqua (così un sensore guasto non tiene aperta la valvola fino al massimo).
+- **Quando non si usa:** con il timer manuale o con una durata data a `irrigazione_ai.start` valgono i minuti scelti.
+- **Nella card** la zona mostra la dose (`🎯 14 L · ~20 min`) e, durante l'irrigazione, l'avanzamento (`💧 9 / 14 L`) con l'ora di fine preceduta da `~`. Anche la Live Activity mostra i litri e l'ora di fine stimata.
+
 ### 9. Usare l'integrazione nelle tue automazioni
 
 Tutto quello che vedi nella card è un'entità o un'azione, quindi puoi usarlo nelle automazioni. Alcuni esempi:
@@ -535,7 +543,7 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | Passo | Cosa chiede |
 | --- | --- |
 | 1. Impianto | Nome; entità meteo, sensori di temperatura e umidità esterna, sensore pioggia, sensore vento: tutti facoltativi (senza meteo né sensore pioggia il blocco pioggia resta inattivo) |
-| 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata facoltativo, formula propria facoltativa |
+| 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata e dose a litri facoltativi, formula propria facoltativa |
 | 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso, zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento |
 | 4. Formula | Editor Jinja con anteprima dei minuti per zona |
 | 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |
@@ -621,7 +629,7 @@ Toccando una zona apri o chiudi la sua valvola (vale la chiusura di sicurezza). 
 | Per zona: interruttore *Autoapprendimento* | Accende o spegne l'autoapprendimento della zona; negli attributi fattore, cicli appresi, ultimo picco e obiettivo |
 | Per zona: sensore *Fattore appreso* | Il fattore di correzione della zona (1 = nessuna), con il suo storico |
 | Per zona: sensore binario *Problema acqua* | Solo con un sensore di portata: acceso con perdita, poca o niente acqua, o troppa acqua (attributo `problem`: `leak`, `no_flow`, `high_flow`) |
-| Per zona: *Durata prevista*, *Durata AI*, *Fine prevista*, *Acqua oggi*, *Acqua totale* | Minuti, litri e orari della zona; nella durata prevista ci sono anche formula usata ed eventuale errore |
+| Per zona: *Durata prevista*, *Durata AI*, *Fine prevista*, *Acqua oggi*, *Acqua totale* | Minuti, litri e orari della zona; nella durata prevista ci sono anche formula usata ed eventuale errore; con la dose a litri *Fine prevista* è una stima e contiene `liters_target` e `liters_done` |
 
 ## 🛠️ Servizi
 

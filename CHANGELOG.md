@@ -4,6 +4,12 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-11-29
+
+### Added
+- **Water by liters** (*Water by liters* option per zone, needs a flow sensor): the valve closes when the liters decided by the AI (used as they are) or by the formula (minutes × calibrated flow rate) have flowed. The maximum duration stays as a safety limit; if the sensor stops answering or sees no water, the zone finishes by time. The manual timer and a given duration stay time-based.
+- Cards and Live Activity show the liters dose, the progress while watering and the estimated end time.
+
 ## [0.17.0] - 2026-11-29
 
 ### Added

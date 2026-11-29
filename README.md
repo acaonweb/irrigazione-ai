@@ -98,7 +98,8 @@ Every threshold can be changed or turned off, and **every check only uses the da
 Got a water flow sensor or a smart water meter on a zone's line? Add it to the zone and:
 - the liters are **measured** instead of estimated, in the log, the counters and the Energy dashboard;
 - the zone's flow rate **calibrates itself** from the measurements;
-- you get **alerts**: water flowing with the valve closed (leak), little or no water with the valve open (closed tap, clogged drippers), much more water than usual (broken pipe; the zone is closed right away).
+- you get **alerts**: water flowing with the valve closed (leak), little or no water with the valve open (closed tap, clogged drippers), much more water than usual (broken pipe; the zone is closed right away);
+- optionally the zone **waters by liters**: the valve closes when the liters decided by the formula or the AI have flowed, whatever the pressure.
 
 It works with flow rate sensors (L/min, L/h, m³/h, gal/min…) and with meters that only go up (L, m³, gal, ft³…), recognized from their unit. Without a sensor, or if it stops answering, liters are counted as before: minutes × flow rate.
 
@@ -458,6 +459,13 @@ Everything is converted to liters internally, whatever the unit. The form refuse
 
 An opening with an alert doesn't change the calibrated flow rate: a fault isn't the zone's real flow.
 
+**Watering by liters.** Turn on *Water by liters* in the zone form (it needs the flow sensor) and the valve no longer closes after a number of minutes but when the right liters have flowed. Useful when the pressure changes during the day or between seasons.
+- **How many liters.** The AI already decides in liters: those are used, multiplied by the self-learning factor if it's on. With the formula, which gives minutes, the liters are minutes × calibrated flow rate (20 min × 0.7 L/min = 14 L). Either way never less than the minimum duration's worth nor more than the maximum's.
+- **Time is still there.** The end time becomes an estimate (liters left ÷ flow rate), and the **maximum duration** stays as a safety limit: the valve closes then even if the liters haven't arrived.
+- **If something goes wrong** the zone finishes **by time**, with the planned minutes, as if it had no sensor: when the sensor stops answering during watering, or when it sees little or no water (so a faulty sensor can't keep the valve open until the maximum).
+- **When it isn't used:** with the manual timer or with a duration given to `irrigazione_ai.start`, the minutes you chose apply.
+- **On the card** the zone shows the dose (`🎯 14 L · ~20 min`) and, while watering, the progress (`💧 9 / 14 L`) with the end time preceded by `~`. The Live Activity shows the liters and the estimated end time too.
+
 ### 9. Using the integration in your automations
 
 Everything you see on the card is an entity or an action, so you can use it in automations. Some examples:
@@ -536,7 +544,7 @@ When you're ready: **turn off** (don't delete) your automations, re-enable the t
 | Step | What it asks |
 | --- | --- |
 | 1. System | Name; weather entity, outdoor temperature and humidity sensors, rain sensor, wind sensor: all optional (without weather or rain sensor the rain block stays inactive) |
-| 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor, optional own formula |
+| 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor and water by liters, optional own formula |
 | 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target |
 | 4. Formula | Jinja editor with a per-zone minutes preview |
 | 5. AI analysis | None, AI Task, OpenAI, Anthropic, Gemini or Ollama; behavior when the AI doesn't answer; notes for the AI (plants, pots, climate); prompt editor |
@@ -622,7 +630,7 @@ Tapping a zone opens or closes its valve (the safety close applies). Tapping a d
 | Per zone: *Self-learning* switch | Turns self-learning on or off for the zone; factor, cycles learned, last peak and target in the attributes |
 | Per zone: *Learned factor* sensor | The zone's correction factor (1 = none), with its history |
 | Per zone: *Water problem* binary sensor | Only with a flow sensor: on for a leak, little or no water, or too much water (`problem` attribute: `leak`, `no_flow`, `high_flow`) |
-| Per zone: *Planned duration*, *AI duration*, *Expected end*, *Water today*, *Water total* | The zone's minutes, liters and times; the planned duration also holds the formula used and any error |
+| Per zone: *Planned duration*, *AI duration*, *Expected end*, *Water today*, *Water total* | The zone's minutes, liters and times; the planned duration also holds the formula used and any error; with water by liters, *Expected end* is an estimate and holds `liters_target` and `liters_done` |
 
 ## 🛠️ Actions
 

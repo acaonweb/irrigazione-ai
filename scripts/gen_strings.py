@@ -16,6 +16,7 @@ zone_fields = {
   "days": ("Days (only with 'Chosen days')", "Ignored with the other choices"),
   "learning": ("Self-learning", "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card"),
   "flow_sensor": ("Flow sensor", "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water"),
+  "liters_dose": ("Water by liters", "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time"),
   "formula": ("Zone formula", "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"),
  },
  "it": {
@@ -33,6 +34,7 @@ zone_fields = {
   "days": ("Giorni (solo con 'Giorni scelti')", "Ignorati con le altre scelte"),
   "learning": ("Autoapprendimento", "Dopo ogni irrigazione la zona guarda fin dove sale l'umidità del terriccio e corregge da sola la dose successiva. Serve un sensore di umidità. Si accende e si spegne anche dalla card"),
   "flow_sensor": ("Sensore di portata", "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva"),
+  "liters_dose": ("Dose a litri", "Serve un sensore di portata: la valvola si chiude quando sono passati i litri decisi dalla formula o dall'AI, non dopo un numero di minuti. La durata massima resta come limite di sicurezza; se il sensore smette di rispondere, la zona finisce a tempo"),
   "formula": ("Formula della zona", "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"),
  },
 }
@@ -119,6 +121,7 @@ T = {
   "err_name": "Enter a name.",
   "err_valve": "This valve is already used by another zone.",
   "err_minmax": "The minimum duration is greater than the maximum.",
+  "err_liters": "Water by liters needs a flow sensor on the zone.",
   "err_flow": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
   "sub_entry_type": "Zone",
   "sub_add": "Add zone",
@@ -205,6 +208,7 @@ T = {
   "err_name": "Inserisci un nome.",
   "err_valve": "Questa valvola è già usata da un'altra zona.",
   "err_minmax": "La durata minima è maggiore della massima.",
+  "err_liters": "La dose a litri richiede un sensore di portata sulla zona.",
   "err_flow": "Questo sensore non misura acqua: scegline uno in L/min, L/h, m³/h, gal/min (portata) oppure L, m³, gal (contatore).",
   "sub_entry_type": "Zona",
   "sub_add": "Aggiungi zona",
@@ -317,7 +321,7 @@ def build(lang):
        "schedule": {"title": t["sched_title"], "description": t["sched_desc"], "data": pd, "data_description": pdesc},
        **formula_steps,
       },
-      "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"], **ai_errors},
+      "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"], "liters_dose_needs_sensor": t["err_liters"], **ai_errors},
       "abort": {"already_configured": t["already"]},
      },
      "options": {
@@ -332,7 +336,7 @@ def build(lang):
         "user": merge({"title": t["sub_user_title"]}, zone_step),
         "reconfigure": merge({"title": t["sub_reconf_title"]}, zone_step),
        },
-       "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"]},
+       "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"], "liters_dose_needs_sensor": t["err_liters"]},
        "abort": {"reconfigure_successful": t["sub_reconf_ok"]},
       }
      },

@@ -331,6 +331,8 @@ class ZoneDurationSensor(ZoneEntity, SensorEntity):
             "manual_timer": c.manual_timer or None,
             "learned_factor": c.learned_factor(zone),
             "liters": round(c.planned_minutes(zone) * zone.flow_rate, 1),
+            # Dose a litri: la zona si chiude ai litri invece che a tempo
+            "liters_dose": c.liters_mode(zone),
         }
 
 
@@ -351,6 +353,20 @@ class ZoneEndSensor(ZoneEntity, SensorEntity):
         if not c.running or run is None or run.done:
             return None
         return run.ends_at
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Con la dose a litri: litri da erogare e già erogati; l'ora è una stima."""
+        c = self.controller
+        run = c.zone_runs.get(self.zone.zone_id)
+        if not c.running or run is None or run.done or not run.liters_target:
+            return None
+        return {
+            "liters_target": run.liters_target,
+            "liters_done": c.liters_done(self.zone.zone_id) if run.active else 0.0,
+            "estimated": True,
+            "fallback_to_time": run.fallback,
+        }
 
 
 class AiDecisionSensor(IrrigazioneEntity, SensorEntity):

@@ -78,6 +78,7 @@ from .const import (
     CONF_ZONE_DAYS,
     CONF_ZONE_FLOW_SENSOR,
     CONF_ZONE_LEARNING,
+    CONF_ZONE_LITERS_DOSE,
     CONF_ZONE_NAME,
     CONF_ZONE_SCHEDULE,
     DATE_FORMATS,
@@ -393,6 +394,10 @@ def _zone_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_ZONE_FLOW_SENSOR,
                 description={"suggested_value": defaults.get(CONF_ZONE_FLOW_SENSOR)},
             ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Required(
+                CONF_ZONE_LITERS_DOSE,
+                default=bool(defaults.get(CONF_ZONE_LITERS_DOSE, False)),
+            ): selector.BooleanSelector(),
             vol.Optional(
                 CONF_FORMULA,
                 description={"suggested_value": defaults.get(CONF_FORMULA)},
@@ -521,6 +526,7 @@ def _clean_zone(
     data[CONF_ZONE_LEARNING] = bool(data.get(CONF_ZONE_LEARNING, False))
     if not data.get(CONF_ZONE_FLOW_SENSOR):
         data.pop(CONF_ZONE_FLOW_SENSOR, None)
+    data[CONF_ZONE_LITERS_DOSE] = bool(data.get(CONF_ZONE_LITERS_DOSE, False))
     formula = (data.get(CONF_FORMULA) or "").strip()
     if formula:
         data[CONF_FORMULA] = formula
@@ -561,6 +567,8 @@ def _validate_zone(
             and sensor_kind(state) is None
         ):
             errors[CONF_ZONE_FLOW_SENSOR] = "flow_sensor_unit"
+    if user_input.get(CONF_ZONE_LITERS_DOSE) and not flow_sensor:
+        errors[CONF_ZONE_LITERS_DOSE] = "liters_dose_needs_sensor"
     return errors
 
 

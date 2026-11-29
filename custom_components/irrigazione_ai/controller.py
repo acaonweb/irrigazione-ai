@@ -97,6 +97,7 @@ from .const import (
     CONF_ZONE_DAYS,
     CONF_ZONE_FLOW_SENSOR,
     CONF_ZONE_LEARNING,
+    CONF_ZONE_LITERS_DOSE,
     CONF_ZONE_NAME,
     CONF_ZONE_SCHEDULE,
     DEFAULT_AI_ON_ERROR,
@@ -133,6 +134,9 @@ from .const import (
     FLOW_TAIL,
     LEAK_CLEAR,
     LEAK_LITERS,
+    LITERS_CHECK_INTERVAL,
+    LITERS_CLOSED_GRACE,
+    LITERS_LIVE_SHIFT,
     FROST_FORECAST_HOURS,
     LEARN_WINDOW,
     RAIN_STATES,
@@ -199,6 +203,7 @@ class ZoneConfig:
     anchor: date | None = None
     learning: bool = False
     flow_sensor: str | None = None
+    liters_dose: bool = False
     # Portata scritta nel form; flow_rate è quella usata (tarata dal sensore se c'è)
     configured_flow: float = 0.0
 
@@ -233,6 +238,7 @@ class ZoneConfig:
             anchor=_parse_date(data.get(CONF_ZONE_ANCHOR)),
             learning=bool(data.get(CONF_ZONE_LEARNING, False)),
             flow_sensor=data.get(CONF_ZONE_FLOW_SENSOR) or None,
+            liters_dose=bool(data.get(CONF_ZONE_LITERS_DOSE, False)),
             configured_flow=float(data.get(CONF_FLOW_RATE, DEFAULT_FLOW_RATE)),
         )
 
@@ -274,6 +280,10 @@ class ZoneRun:
     ends_at: datetime
     active: bool = False
     done: bool = False
+    # Dose a litri: la zona si chiude a questi litri (None = a tempo, come sempre)
+    liters_target: float | None = None
+    # La zona a litri è tornata a tempo (sensore assente durante l'irrigazione)
+    fallback: bool = False
 
 
 def _float_state(hass: HomeAssistant, entity_id: str | None) -> float | None:
@@ -534,7 +544,8 @@ class IrrigationController:
         zone = self.zones.get(zone_id)
         if flow is None or meter is None or "tail_until" not in flow:
             return
-        liters, ok = meter.take(now)
+        # Solo l'acqua arrivata entro la fine della coda conta per la zona
+        liters, ok = meter.take(min(now, flow["tail_until"]))
         if ok:
             self.history.add_liters(zone_id, liters)
             flow["liters"] += liters
@@ -1339,8 +1350,9 @@ class IrrigationController:
         if not durations:
             return False
 
-        self._plan(durations)
         self._learn_cycle = duration is None and self.manual_timer <= 0
+        targets = self._liter_targets(durations) if self._learn_cycle else {}
+        self._plan(durations, targets)
         titles = {SOURCE_SCHEDULE: "cycle_schedule", SOURCE_SERVICE: "cycle_service"}
         summary = tr(self.hass, titles.get(source, "cycle_manual"))
         note = None
@@ -1365,7 +1377,13 @@ class IrrigationController:
         self.async_update_listeners()
 
         details = ", ".join(
-            f"{self.zones[zid].name}: {mins} min" for zid, mins in durations.items()
+            f"{self.zones[zid].name}: "
+            + (
+                f"{liters_text(self.hass, run.liters_target)} L (~{mins} min)"
+                if (run := self.zone_runs[zid]).liters_target
+                else f"{mins} min"
+            )
+            for zid, mins in durations.items()
         )
         origin = " (AI)" if self.ai_last_used else ""
         await self.live.async_update(silent=False)
@@ -1376,7 +1394,9 @@ class IrrigationController:
         )
         return True
 
-    def _plan(self, durations: dict[str, int]) -> None:
+    def _plan(
+        self, durations: dict[str, int], targets: dict[str, float] | None = None
+    ) -> None:
         """Calcola orari di inizio/fine di ogni zona."""
         now = dt_util.utcnow()
         sequential = self.config.get(CONF_RUN_MODE, DEFAULT_RUN_MODE) == RUN_MODE_SEQUENTIAL
@@ -1384,9 +1404,101 @@ class IrrigationController:
         start = now
         for zone_id, minutes in durations.items():
             end = start + timedelta(minutes=minutes)
-            self.zone_runs[zone_id] = ZoneRun(minutes=minutes, starts_at=start, ends_at=end)
+            self.zone_runs[zone_id] = ZoneRun(
+                minutes=minutes,
+                starts_at=start,
+                ends_at=end,
+                liters_target=(targets or {}).get(zone_id),
+            )
             if sequential:
                 start = end
+
+    # ------------------------------------------------------------------
+    # Dose a litri
+    # ------------------------------------------------------------------
+    def liters_mode(self, zone: ZoneConfig) -> bool:
+        """La zona irriga a litri: opzione accesa e sensore di portata che risponde."""
+        meter = self._meters.get(zone.zone_id)
+        return bool(zone.liters_dose and meter is not None and meter.available)
+
+    def _liter_targets(self, durations: dict[str, int]) -> dict[str, float]:
+        """Litri da erogare per le zone a litri (formula o AI; mai con un timer fisso)."""
+        targets: dict[str, float] = {}
+        for zone_id, minutes in durations.items():
+            zone = self.zones.get(zone_id)
+            if zone is None or not self.liters_mode(zone):
+                continue
+            liters = None
+            if self.ai_last_used and self.ai_result is not None:
+                ai_zone = self.ai_result.zones.get(zone_id)
+                if ai_zone is not None and ai_zone.liters > 0:
+                    # L'AI decide già in litri: si usano quelli, con l'eventuale fattore appreso
+                    liters = ai_zone.liters * self.learned_factor(zone)
+            if liters is None:
+                liters = minutes * zone.flow_rate
+            # Come a tempo: mai meno della durata minima né più della massima
+            liters = min(max(liters, zone.min_duration * zone.flow_rate), zone.max_duration * zone.flow_rate)
+            if liters > 0:
+                targets[zone_id] = round(liters, 1)
+        return targets
+
+    def liters_done(self, zone_id: str) -> float | None:
+        """Litri erogati finora dalla zona nell'apertura in corso (solo con il sensore)."""
+        flow = self._flow.get(zone_id)
+        if flow is None or "opened_at" not in flow:
+            return None
+        return round(flow.get("liters", 0.0), 1)
+
+    async def _wait_liters(self, zone: ZoneConfig, run: ZoneRun) -> None:
+        """Tiene aperta la zona finché non arrivano i litri, o fino alla durata massima.
+
+        Se il sensore smette di rispondere, la zona finisce a tempo (i minuti
+        previsti), come se fosse una zona senza sensore.
+        """
+        target = run.liters_target or 0.0
+        cap = max(zone.max_duration, run.minutes) * 60
+        start = run.starts_at
+        closed_since: datetime | None = None
+        live_end = run.ends_at
+        while True:
+            await _sleep(LITERS_CHECK_INTERVAL)
+            now = dt_util.utcnow()
+            elapsed = (now - start).total_seconds()
+            if elapsed >= cap:
+                return  # sicurezza: durata massima della zona
+            if self._is_open(zone.valve):
+                closed_since = None
+            else:
+                closed_since = closed_since or now
+                if (now - closed_since).total_seconds() >= LITERS_CLOSED_GRACE:
+                    return  # chiusa da fuori (a mano, troppa acqua...)
+            if self.history.is_open(zone.zone_id):
+                self._count_zone(zone, now)
+            flow = self._flow.get(zone.zone_id) or {}
+            if not run.fallback and (
+                not flow.get("measured_ok", False)
+                or not self.liters_mode(zone)
+                # Sensore che non vede acqua: meglio i minuti che restare aperti fino al massimo
+                or self.water_problem.get(zone.zone_id) == "no_flow"
+            ):
+                run.fallback = True  # sensore perso: si finisce a tempo
+                run.ends_at = start + timedelta(minutes=run.minutes)
+                self.async_update_listeners()
+                await self.live.async_update(silent=True)
+            if run.fallback:
+                if elapsed >= run.minutes * 60:
+                    return
+                continue
+            done = flow.get("liters", 0.0)
+            if done >= target:
+                return
+            if zone.flow_rate > 0:
+                remaining = (target - done) / zone.flow_rate * 60
+                run.ends_at = now + timedelta(seconds=min(remaining, cap - elapsed))
+            self.async_update_listeners()
+            if abs((run.ends_at - live_end).total_seconds()) >= LITERS_LIVE_SHIFT:
+                live_end = run.ends_at
+                await self.live.async_update(silent=True)
 
     async def _async_run(self) -> None:
         sequential = self.config.get(CONF_RUN_MODE, DEFAULT_RUN_MODE) == RUN_MODE_SEQUENTIAL
@@ -1433,7 +1545,10 @@ class IrrigationController:
         self.async_update_listeners()
         await self._open_valve(zone.valve)
         try:
-            await _sleep(run.minutes * 60)
+            if run.liters_target:
+                await self._wait_liters(zone, run)
+            else:
+                await _sleep(run.minutes * 60)
         finally:
             run.active = False
             run.done = True

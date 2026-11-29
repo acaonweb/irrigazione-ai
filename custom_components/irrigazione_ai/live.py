@@ -85,10 +85,18 @@ class LiveActivity:
                 if run.done:
                     lines.append("☑️ " + tr(self.hass, "live_zone_done", zone=zone.name))
                 elif run.active or run.starts_at <= dt_util.utcnow() + timedelta(seconds=5):
-                    lines.append(
-                        f"{number} "
-                        + tr(self.hass, "live_zone_ends", zone=zone.name, time=self._hhmm(run.ends_at))
-                    )
+                    if run.liters_target and not run.fallback:
+                        # Dose a litri: l'ora di fine è una stima
+                        text = tr(
+                            self.hass,
+                            "live_zone_liters",
+                            zone=zone.name,
+                            time=self._hhmm(run.ends_at),
+                            liters=liters_text(self.hass, run.liters_target),
+                        )
+                    else:
+                        text = tr(self.hass, "live_zone_ends", zone=zone.name, time=self._hhmm(run.ends_at))
+                    lines.append(f"{number} " + text)
                     last_end = max(last_end or run.ends_at, run.ends_at)
                 else:
                     lines.append(
