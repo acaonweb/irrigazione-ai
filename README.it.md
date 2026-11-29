@@ -128,7 +128,7 @@ Si registrano da sole all'installazione e non richiedono mushroom, button-card o
   - il riquadro *Irrigazione Generale*, con lo stato (attiva, inattiva con la prossima irrigazione, saltata per pioggia, pioggia prevista, gelo, vento o dall'AI);
   - i pulsanti gialli *AI* e *Pioggia*;
   - una scheda per zona, con umidità (🔴 secco, 🟢 ottimale, 💧 umido), minuti previsti e AI, litri, ora di fine e batteria della valvola. Si illumina di blu con l'irrigatore che oscilla mentre irriga, e di rosso se il terriccio è secco;
-  - la riga del timer (off/15/30/60);
+  - la riga del timer manuale: il primo pulsante lascia decidere formula o AI, 15/30/60 fissano i minuti di ogni zona ([dettagli](#6-bis-il-timer-manuale-i-pulsanti-15-30-60));
   - la **programmazione di ogni zona**: Off, 1 sì 1 no, Giorni, 7/7 e i giorni della settimana da toccare, con la prossima irrigazione, più l'interruttore dell'**autoapprendimento** con il fattore appreso;
   - le durate previste o quelle dell'AI, la decisione dell'AI con il pulsante *Analizza* e il tempo rimanente.
 - **`custom:irrigazione-ai-log-card`, il registro delle irrigazioni:** compatto, una riga per evento (cicli, aperture manuali, cicli saltati con il motivo) con giorno, ora e litri, più la prossima irrigazione prevista. Tocca una riga per vedere minuti e litri di ogni zona; "Mostra tutti" espande la lista.
@@ -364,6 +364,23 @@ Esempi, dal più semplice:
 
 Se una formula personale smette di funzionare (per esempio un sensore diventa *non disponibile*), l'integrazione usa quella predefinita e scrive l'errore nell'attributo `formula_error` del sensore *Durata prevista* della zona. Così non resti mai senza irrigazione.
 
+### 6 bis. Il timer manuale (i pulsanti 15, 30, 60)
+
+Nella card, sotto le zone, c'è una riga di quattro pulsanti. Scelgono **quanti minuti dura ogni zona** nei prossimi cicli:
+
+| Pulsante | Cosa succede |
+| --- | --- |
+| ⏱ con la spunta (il primo) | Timer spento: i minuti li decidono la formula o l'AI, zona per zona. È la scelta normale |
+| 15, 30, 60 | Ogni zona irriga esattamente 15, 30 o 60 minuti, al posto di formula e AI |
+
+Quello acceso è evidenziato in blu. Alcune cose da sapere:
+- **Non fa partire l'irrigazione.** Cambia solo la durata dei cicli successivi: quelli programmati e quelli avviati con *Avvia ora* o con il riquadro principale.
+- **Resta attivo finché non lo cambi**, anche dopo un riavvio. Quando hai finito, ricordati di tornare sul primo pulsante, altrimenti tutti i cicli successivi useranno quei minuti fissi.
+- Con il timer acceso **l'AI non viene consultata** e l'**autoapprendimento non impara** da quei cicli, perché la dose non l'hanno decisa loro.
+- I blocchi meteo valgono lo stesso.
+
+Serve per esempio dopo un trapianto, quando vuoi dare per qualche giorno una dose precisa, o per provare l'impianto. Corrisponde al selettore *Timer manuale*, che puoi usare anche nelle tue automazioni.
+
 ### 7. Configurare l'AI
 
 1. **Scegli il servizio** nel passo *Analisi AI*:
@@ -554,7 +571,7 @@ Toccando una zona apri o chiudi la sua valvola (vale la chiusura di sicurezza). 
 | Interruttore *Irrigazione* | Acceso = ciclo in corso. Accenderlo avvia, spegnerlo ferma e chiude le valvole |
 | Interruttore *Blocco pioggia* | Se piove, o è prevista pioggia entro le ore impostate, il ciclo non parte |
 | Interruttore *Analisi AI* | A ogni ciclo l'AI decide se e quanto irrigare |
-| Selettore *Timer manuale* | 15/30/60 minuti per tutte le zone al posto della formula |
+| Selettore *Timer manuale* | Spento, oppure 15/30/60 minuti per ogni zona al posto di formula e AI; resta finché non lo cambi |
 | Pulsanti *Avvia ora*, *Ferma*, *Analizza ora* | Comandi immediati |
 | Sensori *Stato*, *Tempo rimanente*, *Prossima irrigazione*, *Ultima irrigazione*, *Ultimo blocco* | Stato dell'impianto |
 | Sensore *Decisione AI* | Irrigare / Saltare / Errore, con motivo e litri per zona |

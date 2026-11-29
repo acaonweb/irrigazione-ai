@@ -130,7 +130,7 @@ They register themselves on install and need no mushroom, button-card or apexcha
   - the main tile with the status (running, idle with the next watering, skipped for rain, rain expected, frost, wind or by the AI);
   - the yellow *AI* and *Rain* buttons;
   - one tile per zone, with moisture (🔴 dry, 🟢 optimal, 💧 wet), planned and AI minutes, liters, end time and valve battery. It lights up blue with a swinging sprinkler while watering, and red when the soil is dry;
-  - the timer row (off/15/30/60);
+  - the manual timer row: the first button lets the formula or the AI decide, 15/30/60 fix the minutes of every zone ([details](#6b-the-manual-timer-the-15-30-60-buttons));
   - the **schedule of each zone**: Off, every other day, Days, 7/7 and the weekdays to tap, with the next watering, plus the **self-learning** switch with the learned factor;
   - planned or AI durations, the AI decision with the *Analyze* button and the time remaining.
 - **`custom:irrigazione-ai-log-card`, the irrigation log:** compact, one row per event (cycles, manual openings, skipped cycles with the reason) with day, time and liters, plus the next planned watering. Tap a row to see each zone's minutes and liters; "Show all" expands the list.
@@ -366,6 +366,23 @@ Examples, simplest first:
 
 If a custom formula stops working (for example a sensor becomes *unavailable*), the integration uses the default one and writes the error in the `formula_error` attribute of the zone's *Planned duration* sensor. So you're never left without watering.
 
+### 6b. The manual timer (the 15, 30, 60 buttons)
+
+On the card, below the zones, there's a row of four buttons. They choose **how many minutes each zone runs** in the next cycles:
+
+| Button | What happens |
+| --- | --- |
+| ⏱ with the tick (the first one) | Timer off: the formula or the AI decide the minutes, zone by zone. This is the normal choice |
+| 15, 30, 60 | Every zone waters exactly 15, 30 or 60 minutes, instead of the formula and the AI |
+
+The active one is highlighted in blue. A few things to know:
+- **It doesn't start watering.** It only changes the duration of the next cycles: scheduled ones and those started with *Start now* or the main tile.
+- **It stays on until you change it**, even after a restart. When you're done, remember to go back to the first button, otherwise every following cycle will use those fixed minutes.
+- With the timer on **the AI isn't consulted** and **self-learning doesn't learn** from those cycles, because they didn't decide the dose.
+- Weather blocks still apply.
+
+It's useful, for example, after transplanting, when you want to give a precise dose for a few days, or to test the system. It's the *Manual timer* select, which you can also use in your own automations.
+
 ### 7. Setting up the AI
 
 1. **Choose the service** in the *AI analysis* step:
@@ -555,7 +572,7 @@ Tapping a zone opens or closes its valve (the safety close applies). Tapping a d
 | *Irrigation* switch | On = cycle running. Turning it on starts, turning it off stops and closes the valves |
 | *Rain block* switch | If it's raining, or rain is expected within the set hours, the cycle doesn't start |
 | *AI analysis* switch | At every cycle the AI decides whether and how much to water |
-| *Manual timer* select | 15/30/60 minutes for every zone instead of the formula |
+| *Manual timer* select | Off, or 15/30/60 minutes for every zone instead of the formula and the AI; stays until you change it |
 | *Start now*, *Stop*, *Analyze now* buttons | Immediate commands |
 | *Status*, *Time remaining*, *Next run*, *Last run*, *Last block* sensors | System status |
 | *AI decision* sensor | Water / Skip / Error, with reason and liters per zone |
