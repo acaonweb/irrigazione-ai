@@ -9,7 +9,7 @@
  * Opzioni comuni: entity (sensore "Stato" dell'impianto, facoltativo), title.
  */
 
-const CARD_VERSION = "0.16.3";
+const CARD_VERSION = "0.17.0";
 
 // Ultimi dati caricati, per card (sopravvive al cambio di vista/dashboard):
 // la card si mostra subito con questi e intanto si aggiorna.
@@ -27,6 +27,7 @@ const TEXT = {
     blocked: { rain: "Saltata per pioggia", rain_forecast: "Saltata: pioggia prevista", frost: "Saltata: rischio gelo", wind: "Saltata: vento forte", ai: "Saltata dall'AI", ai_error: "AI non riuscita" },
     next: "prossima", ends: "fine", remaining: "Tempo rimanente", zone: "Zona",
     moisture: "Umidità", dry: "🔴 Secco", ok: "🟢 Ottimale", wet: "💧 Umido",
+    problem: { leak: "Perdita a valvola chiusa", no_flow: "Poca o niente acqua", high_flow: "Troppa acqua: zona chiusa" },
     planned: "Prevista", noSensor: "nessun sensore", unavailable: "non disponibile", battery: "Batteria", ai: "AI", rain: "Pioggia", setup: "Configura",
     aiTitle: "🤖 Decisione AI", analyze: "Analizza", durations: "Durate previste", aiDurations: "Durate AI",
     decision: { irrigate: "Irrigare", skip: "Saltare", error: "Errore", unknown: "Nessuna analisi" },
@@ -46,6 +47,7 @@ const TEXT = {
     blocked: { rain: "Skipped for rain", rain_forecast: "Skipped: rain expected", frost: "Skipped: frost risk", wind: "Skipped: strong wind", ai: "Skipped by AI", ai_error: "AI failed" },
     next: "next", ends: "ends", remaining: "Time remaining", zone: "Zone",
     moisture: "Moisture", dry: "🔴 Dry", ok: "🟢 Good", wet: "💧 Wet",
+    problem: { leak: "Leak with valve closed", no_flow: "Little or no water", high_flow: "Too much water: zone closed" },
     planned: "Planned", noSensor: "no sensor", unavailable: "unavailable", battery: "Battery", ai: "AI", rain: "Rain", setup: "Set up",
     aiTitle: "🤖 AI decision", analyze: "Analyze", durations: "Planned durations", aiDurations: "AI durations",
     decision: { irrigate: "Water", skip: "Skip", error: "Error", unknown: "No analysis yet" },
@@ -107,6 +109,7 @@ const CONTROL_STYLE = `
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; }
   .chip { padding: 2px 8px; border-radius: 999px; background: var(--secondary-background-color); color: var(--secondary-text-color); }
   .chip.blue { background: rgba(33,150,243,.18); color: var(--ia-blue); font-weight: 600; }
+  .chip.red { background: rgba(244,67,54,.18); color: #f44336; font-weight: 600; }
   .sched { cursor: default; display: flex; flex-direction: column; gap: 8px; }
   .shead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .shead .sname { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -337,8 +340,11 @@ class IrrigazioneAiCard extends IrrigazioneAiBase {
     const secondary = m !== null
       ? `${t.moisture} ${Math.round(m)}% · ${m < dryAt ? t.dry : m <= 50 ? t.ok : t.wet}`
       : `${t.moisture}: ${z.moisture ? t.unavailable : t.noSensor}`;
-    const glow = on ? "glow-blue" : (m !== null && m < dryAt ? "glow-red" : "");
+    const prob = this._s(z.water_problem);
+    const problem = prob && prob.state === "on" ? (t.problem[prob.attributes.problem] || "⚠️") : null;
+    const glow = problem ? "glow-red" : on ? "glow-blue" : (m !== null && m < dryAt ? "glow-red" : "");
     const chips = [];
+    if (problem) chips.push(`<span class="chip red">⚠️ ${esc(problem)}</span>`);
     if (on && end && this._time(end.state)) chips.push(`<span class="chip blue">${t.ends} ${this._time(end.state)}</span>`);
     chips.push(`<span class="chip">⏱ ${planned === null ? "–" : planned + " " + t.min}</span>`);
     if (ai !== null) chips.push(`<span class="chip">🤖 ${ai === 0 ? t.skip : ai + " " + t.min}</span>`);

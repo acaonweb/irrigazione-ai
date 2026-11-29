@@ -20,6 +20,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    FLOW_CAL_ALPHA,
     LEARN_MAX_FACTOR,
     LEARN_MAX_STEP,
     LEARN_MIN_FACTOR,
@@ -41,6 +42,8 @@ class ZoneLearning:
     last_change: float | None = None  # variazione del fattore all'ultima osservazione
     last_at: str | None = None  # ISO UTC
     last_result: str | None = None  # raised, lowered, kept, skipped_rain, skipped_no_data
+    measured_flow: float | None = None  # portata misurata dal sensore (L/min, media)
+    flow_samples: int = 0
 
 
 def next_factor(factor: float, peak: float, target: float) -> tuple[float, float]:
@@ -125,6 +128,19 @@ class LearningStore:
         zone.last_result = result
         zone.last_at = dt_util.utcnow().isoformat()
         self.schedule_save()
+
+    def record_flow(self, zone_id: str, liters_per_minute: float) -> ZoneLearning:
+        """Aggiorna la portata misurata (media mobile delle aperture)."""
+        zone = self.get(zone_id)
+        if zone.measured_flow is None:
+            zone.measured_flow = round(liters_per_minute, 3)
+        else:
+            zone.measured_flow = round(
+                zone.measured_flow * (1 - FLOW_CAL_ALPHA) + liters_per_minute * FLOW_CAL_ALPHA, 3
+            )
+        zone.flow_samples += 1
+        self.schedule_save()
+        return zone
 
     def reset(self, zone_id: str) -> None:
         """Ricomincia da capo."""

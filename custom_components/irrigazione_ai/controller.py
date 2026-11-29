@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -95,6 +95,7 @@ from .const import (
     CONF_WIND_SENSOR,
     CONF_ZONE_ANCHOR,
     CONF_ZONE_DAYS,
+    CONF_ZONE_FLOW_SENSOR,
     CONF_ZONE_LEARNING,
     CONF_ZONE_NAME,
     CONF_ZONE_SCHEDULE,
@@ -122,6 +123,16 @@ from .const import (
     DOMAIN,
     DRY_DELAY,
     DRY_HYSTERESIS,
+    FLOW_CAL_MIN_SECONDS,
+    FLOW_CHECK_DELAY,
+    FLOW_HIGH_DELAY,
+    FLOW_HIGH_MIN_LITERS,
+    FLOW_HIGH_RATIO,
+    FLOW_HIGH_RATIO_UNCALIBRATED,
+    FLOW_LOW_RATIO,
+    FLOW_TAIL,
+    LEAK_CLEAR,
+    LEAK_LITERS,
     FROST_FORECAST_HOURS,
     LEARN_WINDOW,
     RAIN_STATES,
@@ -144,10 +155,11 @@ from .const import (
     sensor_says_rain,
 )
 from .formula import FormulaError, render_formula
+from .flow import FlowMeter
 from .history import IrrigationHistory
 from .learning import LearningStore, apply_factor
 from .live import LiveActivity
-from .messages import language, tr
+from .messages import language, liters_text, tr
 from .weather_guard import (
     Block,
     async_hourly_forecast,
@@ -186,6 +198,9 @@ class ZoneConfig:
     days: tuple[str, ...] = tuple(DEFAULT_ZONE_DAYS)
     anchor: date | None = None
     learning: bool = False
+    flow_sensor: str | None = None
+    # Portata scritta nel form; flow_rate è quella usata (tarata dal sensore se c'è)
+    configured_flow: float = 0.0
 
     def irrigates_on(self, day: date) -> bool:
         """True se la zona va irrigata nel giorno (locale)."""
@@ -217,6 +232,8 @@ class ZoneConfig:
             ),
             anchor=_parse_date(data.get(CONF_ZONE_ANCHOR)),
             learning=bool(data.get(CONF_ZONE_LEARNING, False)),
+            flow_sensor=data.get(CONF_ZONE_FLOW_SENSOR) or None,
+            configured_flow=float(data.get(CONF_FLOW_RATE, DEFAULT_FLOW_RATE)),
         )
 
 
@@ -279,11 +296,19 @@ class IrrigationController:
         """Inizializza il controller."""
         self.hass = hass
         self.entry = entry
-        self.zones: dict[str, ZoneConfig] = {
-            subentry_id: ZoneConfig.from_subentry(subentry_id, dict(sub.data))
-            for subentry_id, sub in entry.subentries.items()
-            if sub.subentry_type == SUBENTRY_ZONE
+        self.learning = LearningStore(hass, entry.entry_id)
+        self.zones: dict[str, ZoneConfig] = self._build_zones()
+        # Sensori di portata (zone che ne hanno uno)
+        self._meters: dict[str, FlowMeter] = {
+            zone_id: FlowMeter(hass, zone.flow_sensor)
+            for zone_id, zone in self.zones.items()
+            if zone.flow_sensor
         }
+        # Stato dell'apertura in corso / appena chiusa, per zona con sensore
+        self._flow: dict[str, dict[str, Any]] = {}
+        # Problema d'acqua per zona: None, "leak", "no_flow", "high_flow"
+        self.water_problem: dict[str, str | None] = {}
+        self.water_problem_info: dict[str, dict[str, Any]] = {}
 
         # Impostazioni modificate dalle entità (ripristinate al riavvio)
         self.manual_timer: int = 0
@@ -311,7 +336,6 @@ class IrrigationController:
         self._ai_lock = asyncio.Lock()
 
         self.history = IrrigationHistory(hass, entry.entry_id)
-        self.learning = LearningStore(hass, entry.entry_id)
         # Osservazioni dell'umidità dopo l'irrigazione (autoapprendimento)
         self._observations: dict[str, dict[str, Any]] = {}
         # Il ciclo in corso usa formula o AI (non un timer fisso): se ne impara
@@ -363,10 +387,23 @@ class IrrigationController:
     async def async_setup(self) -> None:
         """Avvia ascoltatori e programmazione (storico già caricato)."""
         now = dt_util.utcnow()
+        self.zones = self._build_zones()  # portate tarate, ora che sono caricate
+        for zone_id, meter in self._meters.items():
+            meter.mark(now)
+            self._flow[zone_id] = {"leak_base": meter.cumulative, "closed_at": now}
         for zone in self.zones.values():
             if self._is_open(zone.valve):
                 # Valvola già aperta (es. riavvio): si conta da adesso
                 self.history.valve_opened(zone.zone_id, now, manual=False)
+                self._flow_opened(zone, now)
+        if self._meters:
+            self._unsubs.append(
+                async_track_state_change_event(
+                    self.hass,
+                    [m.entity_id for m in self._meters.values()],
+                    self._handle_meter_change,
+                )
+            )
         self._unsubs.append(
             async_track_time_interval(self.hass, self._handle_tick, timedelta(seconds=30))
         )
@@ -416,8 +453,11 @@ class IrrigationController:
 
     @callback
     def _handle_tick(self, _now: datetime) -> None:
-        """Aggiorna i litri delle valvole aperte."""
-        if self._count_water():
+        """Aggiorna i litri delle valvole aperte e controlla i sensori di portata."""
+        counted = self._count_water()
+        if self._meters:
+            self._check_flow(dt_util.utcnow())
+        if counted:
             self.history.schedule_save()
             self.async_update_listeners()
 
@@ -435,9 +475,172 @@ class IrrigationController:
         counted = False
         for zone in self.zones.values():
             if self.history.is_open(zone.zone_id):
-                self.history.accumulate(zone.zone_id, zone.flow_rate, now)
+                self._count_zone(zone, now)
                 counted = True
         return counted
+
+    def _count_zone(self, zone: ZoneConfig, now: datetime) -> None:
+        """Acqua di una valvola aperta fino a `now`: misurata se c'è il sensore, se no stimata."""
+        meter = self._meters.get(zone.zone_id)
+        flow = self._flow.get(zone.zone_id)
+        if meter is None or flow is None or "opened_at" not in flow:
+            self.history.accumulate(zone.zone_id, zone.flow_rate, now)
+            return
+        liters, ok = meter.take(now)
+        if ok:
+            self.history.add_measured(zone.zone_id, liters, now)
+        else:
+            # Sensore assente per un tratto: per quel tratto si usa la stima
+            liters = self.history.accumulate(zone.zone_id, zone.flow_rate, now)
+            flow["measured_ok"] = False
+        flow["liters"] = flow.get("liters", 0.0) + liters
+
+    # ------------------------------------------------------------------
+    # Sensore di portata: apertura, chiusura, controlli
+    # ------------------------------------------------------------------
+    @callback
+    def _handle_meter_change(self, event: Event[EventStateChangedData]) -> None:
+        """Ogni nuova lettura entra subito nel conto (la portata va integrata nel tempo)."""
+        for meter in self._meters.values():
+            if meter.entity_id == event.data["entity_id"]:
+                meter.update()
+
+    def _flow_opened(self, zone: ZoneConfig, when: datetime) -> None:
+        meter = self._meters.get(zone.zone_id)
+        if meter is None:
+            return
+        self._flow_tail(zone.zone_id, dt_util.utcnow())  # chiude un eventuale conto precedente
+        meter.mark(when)
+        self._flow[zone.zone_id] = {
+            "opened_at": when,
+            "liters": 0.0,
+            "measured_ok": meter.available,
+            "checked_low": False,
+        }
+        if self.water_problem.get(zone.zone_id) in ("no_flow", "high_flow", "leak"):
+            self._set_problem(zone.zone_id, None)
+
+    def _flow_closed(self, zone: ZoneConfig, when: datetime) -> None:
+        flow = self._flow.get(zone.zone_id)
+        if zone.zone_id not in self._meters or flow is None or "opened_at" not in flow:
+            return
+        flow["closed_at"] = when
+        flow["tail_until"] = when + timedelta(seconds=FLOW_TAIL)
+
+    def _flow_tail(self, zone_id: str, now: datetime) -> None:
+        """Fine del tempo di coda dopo una chiusura: taratura e controllo finale."""
+        flow = self._flow.get(zone_id)
+        meter = self._meters.get(zone_id)
+        zone = self.zones.get(zone_id)
+        if flow is None or meter is None or "tail_until" not in flow:
+            return
+        liters, ok = meter.take(now)
+        if ok:
+            self.history.add_liters(zone_id, liters)
+            flow["liters"] += liters
+        else:
+            flow["measured_ok"] = False
+        seconds = (flow["closed_at"] - flow["opened_at"]).total_seconds()
+        total = flow["liters"]
+        self._flow[zone_id] = {"leak_base": meter.cumulative, "closed_at": flow["closed_at"]}
+        if zone is None or not flow["measured_ok"] or seconds < FLOW_CAL_MIN_SECONDS:
+            return
+        expected = zone.flow_rate * seconds / 60
+        if total < expected * FLOW_LOW_RATIO:
+            # Niente taratura con un'apertura senz'acqua: è un guasto, non la portata vera
+            if self.water_problem.get(zone_id) != "no_flow":
+                self._raise_problem(zone, "no_flow", measured=total, expected=expected)
+            return
+        if self.water_problem.get(zone_id) == "high_flow":
+            return
+        self.learning.record_flow(zone_id, total / (seconds / 60))
+        self.zones[zone_id] = self._with_measured_flow(zone)
+        self.async_update_listeners()
+
+    def _check_flow(self, now: datetime) -> None:
+        """Controlli periodici: troppa o poca acqua a valvola aperta, perdite a valvola chiusa."""
+        for zone_id, meter in self._meters.items():
+            zone = self.zones.get(zone_id)
+            flow = self._flow.get(zone_id)
+            if zone is None or flow is None:
+                continue
+            if self.history.is_open(zone_id) and "opened_at" in flow and "tail_until" not in flow:
+                elapsed = (now - flow["opened_at"]).total_seconds()
+                if not meter.available or not flow["measured_ok"]:
+                    continue
+                expected = zone.flow_rate * elapsed / 60
+                measured = flow.get("liters", 0.0)
+                calibrated = zone.flow_rate != zone.configured_flow
+                ratio = FLOW_HIGH_RATIO if calibrated else FLOW_HIGH_RATIO_UNCALIBRATED
+                if (
+                    elapsed >= FLOW_HIGH_DELAY
+                    and measured >= FLOW_HIGH_MIN_LITERS
+                    and measured > expected * ratio
+                    and self.water_problem.get(zone_id) != "high_flow"
+                ):
+                    self._raise_problem(zone, "high_flow", measured=measured, expected=expected)
+                    self.hass.async_create_task(self._close_valve(zone.valve))
+                elif (
+                    not flow["checked_low"]
+                    and elapsed >= FLOW_CHECK_DELAY
+                    and meter.kind == "rate"
+                ):
+                    # Solo per i sensori di portata: un contatore può aggiornarsi tardi
+                    flow["checked_low"] = True
+                    if measured < expected * FLOW_LOW_RATIO:
+                        self._raise_problem(zone, "no_flow", measured=measured, expected=expected)
+            elif "tail_until" in flow:
+                if now >= flow["tail_until"]:
+                    self._flow_tail(zone_id, now)
+                else:
+                    liters, ok = meter.take(now)
+                    if ok:
+                        self.history.add_liters(zone_id, liters)
+                        flow["liters"] += liters
+            else:
+                meter.update(now)
+                leaked = meter.cumulative - flow.get("leak_base", meter.cumulative)
+                if leaked >= LEAK_LITERS:
+                    if self.water_problem.get(zone_id) != "leak":
+                        self._raise_problem(zone, "leak", measured=leaked, expected=0.0)
+                    flow["leak_base"] = meter.cumulative
+                    flow["leak_at"] = now
+                elif (
+                    self.water_problem.get(zone_id) == "leak"
+                    and (now - flow.get("leak_at", now)).total_seconds() >= LEAK_CLEAR
+                ):
+                    self._set_problem(zone_id, None)
+
+    def _raise_problem(
+        self, zone: ZoneConfig, problem: str, *, measured: float, expected: float
+    ) -> None:
+        self._set_problem(
+            zone.zone_id,
+            problem,
+            {
+                "measured_liters": round(measured, 1),
+                "expected_liters": round(expected, 1),
+                "since": dt_util.utcnow().isoformat(),
+            },
+        )
+        self.hass.async_create_task(
+            self._notify(
+                tr(
+                    self.hass,
+                    f"notify_{problem}",
+                    zone=zone.name,
+                    measured=liters_text(self.hass, measured),
+                    expected=liters_text(self.hass, expected),
+                )
+            )
+        )
+
+    def _set_problem(
+        self, zone_id: str, problem: str | None, info: dict[str, Any] | None = None
+    ) -> None:
+        self.water_problem[zone_id] = problem
+        self.water_problem_info[zone_id] = info or {}
+        self.async_update_listeners()
 
     @callback
     def _schedule_startup_close(self) -> None:
@@ -673,6 +876,8 @@ class IrrigationController:
         """Riporta il fattore della zona a 1."""
         self._end_observation(zone_id)
         self.learning.reset(zone_id)
+        if zone_id in self.zones:
+            self.zones[zone_id] = self._with_measured_flow(self.zones[zone_id])
         self.async_update_listeners()
 
     @callback
@@ -902,12 +1107,24 @@ class IrrigationController:
     @callback
     def refresh_zones(self) -> None:
         """Rilegge le zone (cambiata solo la programmazione: niente ricarica)."""
-        self.zones = {
-            subentry_id: ZoneConfig.from_subentry(subentry_id, dict(sub.data))
-            for subentry_id, sub in self.entry.subentries.items()
-            if sub.subentry_type == SUBENTRY_ZONE
-        }
+        self.zones = self._build_zones()
         self.async_update_listeners()
+
+    def _build_zones(self) -> dict[str, ZoneConfig]:
+        """Zone dalle subentry, con la portata tarata dove c'è un sensore di portata."""
+        zones = {}
+        for subentry_id, sub in self.entry.subentries.items():
+            if sub.subentry_type != SUBENTRY_ZONE:
+                continue
+            zone = ZoneConfig.from_subentry(subentry_id, dict(sub.data))
+            zones[subentry_id] = self._with_measured_flow(zone)
+        return zones
+
+    def _with_measured_flow(self, zone: ZoneConfig) -> ZoneConfig:
+        data = self.learning.zones.get(zone.zone_id)
+        if zone.flow_sensor and data and data.flow_samples > 0 and data.measured_flow:
+            return replace(zone, flow_rate=data.measured_flow)
+        return replace(zone, flow_rate=zone.configured_flow)
 
     @callback
     def async_set_schedule(
@@ -1304,6 +1521,9 @@ class IrrigationController:
         by_cycle = run is not None and run.active
 
         if not is_open:
+            if self.history.is_open(zone.zone_id):
+                self._count_zone(zone, new_state.last_changed)
+                self._flow_closed(zone, new_state.last_changed)
             manual_event = self.history.valve_closed(
                 zone.zone_id, zone.name, zone.flow_rate, new_state.last_changed
             )
@@ -1341,6 +1561,8 @@ class IrrigationController:
 
         was_counting = self.history.is_open(zone.zone_id)
         self.history.valve_opened(zone.zone_id, new_state.last_changed, manual=not by_cycle)
+        if not was_counting:
+            self._flow_opened(zone, new_state.last_changed)
         if by_cycle or was_counting:
             return  # aperta dal ciclo, o già nota
 

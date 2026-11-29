@@ -37,6 +37,7 @@
           "schedule": "When to water",
           "days": "Days (only with 'Chosen days')",
           "learning": "Self-learning",
+          "flow_sensor": "Flow sensor",
           "formula": "Zone formula"
         },
         "data_description": {
@@ -53,6 +54,7 @@
           "schedule": "Every other day counts from the day you choose it. You can change it later from the card",
           "days": "Ignored with the other choices",
           "learning": "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card",
+          "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
           "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
         }
       },
@@ -157,6 +159,7 @@
       "valve_in_use": "This valve is already used by another zone.",
       "min_greater_than_max": "The minimum duration is greater than the maximum.",
       "formula_invalid": "The formula does not work: {error}",
+      "flow_sensor_unit": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
       "invalid_auth": "The API key was rejected ({error}). Check that it was copied whole, that it is still active and that the project can use the chosen model.",
       "cannot_connect": "Cannot reach the service: {error}",
       "ai_failed": "The test request failed: {error}",
@@ -296,6 +299,7 @@
             "schedule": "When to water",
             "days": "Days (only with 'Chosen days')",
             "learning": "Self-learning",
+            "flow_sensor": "Flow sensor",
             "formula": "Zone formula"
           },
           "data_description": {
@@ -312,6 +316,7 @@
             "schedule": "Every other day counts from the day you choose it. You can change it later from the card",
             "days": "Ignored with the other choices",
             "learning": "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card",
+            "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
             "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
           }
         },
@@ -331,6 +336,7 @@
             "schedule": "When to water",
             "days": "Days (only with 'Chosen days')",
             "learning": "Self-learning",
+            "flow_sensor": "Flow sensor",
             "formula": "Zone formula"
           },
           "data_description": {
@@ -347,6 +353,7 @@
             "schedule": "Every other day counts from the day you choose it. You can change it later from the card",
             "days": "Ignored with the other choices",
             "learning": "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card",
+            "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
             "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
           }
         }
@@ -355,7 +362,8 @@
         "name_required": "Enter a name.",
         "valve_in_use": "This valve is already used by another zone.",
         "min_greater_than_max": "The minimum duration is greater than the maximum.",
-        "formula_invalid": "The formula does not work: {error}"
+        "formula_invalid": "The formula does not work: {error}",
+        "flow_sensor_unit": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter)."
       },
       "abort": {
         "reconfigure_successful": "Zone updated."
@@ -440,6 +448,9 @@
     "binary_sensor": {
       "zone_dry": {
         "name": "Dry soil"
+      },
+      "zone_water_problem": {
+        "name": "Water problem"
       }
     },
     "switch": {

@@ -1,4 +1,4 @@
-"""Sensori binari: terriccio secco per zona."""
+"""Sensori binari per zona: terriccio secco, problema d'acqua."""
 
 from __future__ import annotations
 
@@ -21,13 +21,16 @@ async def async_setup_entry(
     entry: IrrigazioneConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Un sensore 'Terriccio secco' per ogni zona con sensore di umidità."""
+    """'Terriccio secco' per le zone con sensore di umidità, 'Problema acqua' per quelle con sensore di portata."""
     controller = entry.runtime_data
     for zone_id, zone in controller.zones.items():
+        entities: list[BinarySensorEntity] = []
         if zone.moisture_sensor:
-            async_add_entities(
-                [DrySoilSensor(controller, zone)], config_subentry_id=zone_id
-            )
+            entities.append(DrySoilSensor(controller, zone))
+        if zone.flow_sensor:
+            entities.append(WaterProblemSensor(controller, zone))
+        if entities:
+            async_add_entities(entities, config_subentry_id=zone_id)
 
 
 class DrySoilSensor(ZoneEntity, BinarySensorEntity):
@@ -56,4 +59,28 @@ class DrySoilSensor(ZoneEntity, BinarySensorEntity):
         return {
             "moisture": self.controller.zone_moisture(zone),
             "threshold": self.controller.dry_threshold,
+        }
+
+
+class WaterProblemSensor(ZoneEntity, BinarySensorEntity):
+    """Acceso con perdita, acqua assente o eccessiva (serve il sensore di portata)."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, controller: IrrigationController, zone: ZoneConfig) -> None:
+        """Inizializza."""
+        super().__init__(controller, zone, "zone_water_problem")
+
+    @property
+    def is_on(self) -> bool:
+        """C'è un problema."""
+        return self.controller.water_problem.get(self.zone.zone_id) is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Tipo di problema (leak, no_flow, high_flow) e litri."""
+        zone_id = self.zone.zone_id
+        return {
+            "problem": self.controller.water_problem.get(zone_id),
+            **self.controller.water_problem_info.get(zone_id, {}),
         }

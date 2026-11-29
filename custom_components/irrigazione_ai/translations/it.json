@@ -37,6 +37,7 @@
           "schedule": "Quando irrigare",
           "days": "Giorni (solo con 'Giorni scelti')",
           "learning": "Autoapprendimento",
+          "flow_sensor": "Sensore di portata",
           "formula": "Formula della zona"
         },
         "data_description": {
@@ -53,6 +54,7 @@
           "schedule": "Un giorno sì e uno no parte dal giorno in cui lo scegli. Si cambia poi anche dalla card",
           "days": "Ignorati con le altre scelte",
           "learning": "Dopo ogni irrigazione la zona guarda fin dove sale l'umidità del terriccio e corregge da sola la dose successiva. Serve un sensore di umidità. Si accende e si spegne anche dalla card",
+          "flow_sensor": "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva",
           "formula": "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"
         }
       },
@@ -157,6 +159,7 @@
       "valve_in_use": "Questa valvola è già usata da un'altra zona.",
       "min_greater_than_max": "La durata minima è maggiore della massima.",
       "formula_invalid": "La formula non funziona: {error}",
+      "flow_sensor_unit": "Questo sensore non misura acqua: scegline uno in L/min, L/h, m³/h, gal/min (portata) oppure L, m³, gal (contatore).",
       "invalid_auth": "La API key è stata rifiutata ({error}). Controlla che sia copiata per intero, che sia ancora attiva e che il progetto possa usare il modello scelto.",
       "cannot_connect": "Servizio non raggiungibile: {error}",
       "ai_failed": "La richiesta di prova non è riuscita: {error}",
@@ -296,6 +299,7 @@
             "schedule": "Quando irrigare",
             "days": "Giorni (solo con 'Giorni scelti')",
             "learning": "Autoapprendimento",
+            "flow_sensor": "Sensore di portata",
             "formula": "Formula della zona"
           },
           "data_description": {
@@ -312,6 +316,7 @@
             "schedule": "Un giorno sì e uno no parte dal giorno in cui lo scegli. Si cambia poi anche dalla card",
             "days": "Ignorati con le altre scelte",
             "learning": "Dopo ogni irrigazione la zona guarda fin dove sale l'umidità del terriccio e corregge da sola la dose successiva. Serve un sensore di umidità. Si accende e si spegne anche dalla card",
+            "flow_sensor": "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva",
             "formula": "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"
           }
         },
@@ -331,6 +336,7 @@
             "schedule": "Quando irrigare",
             "days": "Giorni (solo con 'Giorni scelti')",
             "learning": "Autoapprendimento",
+            "flow_sensor": "Sensore di portata",
             "formula": "Formula della zona"
           },
           "data_description": {
@@ -347,6 +353,7 @@
             "schedule": "Un giorno sì e uno no parte dal giorno in cui lo scegli. Si cambia poi anche dalla card",
             "days": "Ignorati con le altre scelte",
             "learning": "Dopo ogni irrigazione la zona guarda fin dove sale l'umidità del terriccio e corregge da sola la dose successiva. Serve un sensore di umidità. Si accende e si spegne anche dalla card",
+            "flow_sensor": "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva",
             "formula": "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"
           }
         }
@@ -355,7 +362,8 @@
         "name_required": "Inserisci un nome.",
         "valve_in_use": "Questa valvola è già usata da un'altra zona.",
         "min_greater_than_max": "La durata minima è maggiore della massima.",
-        "formula_invalid": "La formula non funziona: {error}"
+        "formula_invalid": "La formula non funziona: {error}",
+        "flow_sensor_unit": "Questo sensore non misura acqua: scegline uno in L/min, L/h, m³/h, gal/min (portata) oppure L, m³, gal (contatore)."
       },
       "abort": {
         "reconfigure_successful": "Zona aggiornata."
@@ -440,6 +448,9 @@
     "binary_sensor": {
       "zone_dry": {
         "name": "Terriccio secco"
+      },
+      "zone_water_problem": {
+        "name": "Problema acqua"
       }
     },
     "switch": {

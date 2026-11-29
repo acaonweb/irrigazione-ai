@@ -177,6 +177,20 @@ class IrrigationHistory:
         self._open_since[zone_id] = now
         return liters
 
+    def add_measured(self, zone_id: str, liters: float, now: datetime) -> None:
+        """Litri misurati da un sensore di portata per una valvola aperta (fino a `now`)."""
+        if zone_id not in self._open_since:
+            return
+        if liters > 0:
+            self._add(zone_id, liters)
+        self._open_since[zone_id] = now
+
+    def add_liters(self, zone_id: str, liters: float) -> None:
+        """Litri arrivati dopo la chiusura (contatori in ritardo): solo nei consumi."""
+        if liters > 0:
+            self._add(zone_id, liters)
+            self.schedule_save()
+
     def valve_closed(
         self, zone_id: str, zone_name: str, flow_rate: float, when: datetime
     ) -> HistoryEvent | None:

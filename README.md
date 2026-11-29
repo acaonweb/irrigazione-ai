@@ -94,6 +94,14 @@ Besides rain falling now, a cycle is skipped when:
 
 Every threshold can be changed or turned off, and **every check only uses the data that's there**: if your weather service has no hourly forecast or no wind, that check is skipped and watering goes ahead. A missing data point never blocks the system.
 
+### 📏 Optional flow sensor per zone
+Got a water flow sensor or a smart water meter on a zone's line? Add it to the zone and:
+- the liters are **measured** instead of estimated, in the log, the counters and the Energy dashboard;
+- the zone's flow rate **calibrates itself** from the measurements;
+- you get **alerts**: water flowing with the valve closed (leak), little or no water with the valve open (closed tap, clogged drippers), much more water than usual (broken pipe; the zone is closed right away).
+
+It works with flow rate sensors (L/min, L/h, m³/h, gal/min…) and with meters that only go up (L, m³, gal, ft³…), recognized from their unit. Without a sensor, or if it stops answering, liters are counted as before: minutes × flow rate.
+
 ### 📱 Live Activities on iPhone and Android
 While watering, your phone shows a **Live Activity** (lock screen and Dynamic Island on iPhone) or a **Live Update** (Android 16+):
 
@@ -184,6 +192,7 @@ This section calmly explains everything the wizard asks you. If it's your first 
 | **Outdoor temperature and humidity** sensors | No | If missing, those of the weather entity are used |
 | Your own **rain sensor** (rain gauge, rain detector, weather station) | No | More reliable than the weather for the rain block: see step 3b |
 | A **wind sensor** (`sensor.…` in km/h, m/s, mph or knots) | No | Only if your weather entity has no wind, or you have a weather station: see step 3b |
+| A **flow sensor** or water meter per zone | No | For measured liters and leak alerts: see step 8c |
 | The **Home Assistant (Companion) app** on your phone | Only for Live Activities and phone notifications | App Store or Google Play, signed in to your Home Assistant |
 | **Remote access** to Home Assistant | Only for Live Activities | Home Assistant Cloud (Nabu Casa) or your own external HTTPS URL, also entered in the app |
 
@@ -421,6 +430,34 @@ The formula (or the AI) gives a reasonable starting dose, but every pot behaves 
 
 **Which target to choose.** 60% suits most potted plants with a capacitive sensor. Lower it (50–55%) for Mediterranean plants and succulents, raise it (65–70%) for vegetables and thirsty plants. If you want different targets per zone, use two systems.
 
+### 8c. Flow sensor: measured liters and water alerts
+
+Without a sensor the integration **estimates** the liters: minutes the valve stays open × the zone's flow rate. It works well as long as the flow rate you entered is right and the pressure doesn't change. A flow sensor on the zone's line **measures** them instead.
+
+**Which sensors work.** Two kinds, recognized by themselves from the unit of measurement:
+
+| Kind | Example units | How liters are computed | Typical devices |
+| --- | --- | --- | --- |
+| **Flow rate** (how much is flowing now) | L/min, L/h, m³/h, gal/min, gal/h, ft³/min | Flow rate × time | Turbine flow sensors read by ESPHome or a Shelly |
+| **Meter** (how much has flowed in total, only goes up) | L, m³, gal, ft³ | Difference between two readings | Zigbee or Wi-Fi smart water meters |
+
+Everything is converted to liters internally, whatever the unit. The form refuses a sensor that doesn't measure water (for example a temperature). One sensor **per zone**, on that zone's line: a single meter on the main supply would count every zone's water together.
+
+**How to add it.** *Reconfigure* the zone and pick the sensor in *Flow sensor*. The integration reloads.
+
+**What changes.**
+- **Measured liters** in the log, the *Water* counters and the Energy dashboard. If the sensor stops answering for a while, that stretch is counted with the estimate, so the totals never stay empty. A meter that updates late is waited for 2 minutes after the valve closes.
+- **Self-calibrating flow rate.** After every opening of at least 2 minutes the measured flow rate updates a running average, which is then used instead of the one in the form: to turn the AI's liters into minutes, in the formula (`flow_rate`) and for the estimates. You'll find both in the attributes of the zone's *Water total* sensor (`configured_flow_rate`, `measured_flow_rate`, `flow_rate_used`). `irrigazione_ai.reset_learning` starts over.
+- **Alerts**, as a notification on the *Other notifications* services and on the zone's *Water problem* binary sensor (the `problem` attribute says which one); the zone also turns red on the card:
+
+| Alert | When | What happens |
+| --- | --- | --- |
+| **Leak** | At least 1 L flows with the valve closed | Notification; clears after an hour with no water or at the next opening |
+| **Little or no water** | Less than 20% of the expected water (after 3 minutes with a flow rate sensor, at the end of the opening with a meter) | Notification: check the tap, the filter, the drippers |
+| **Too much water** | More than 2.5 times the expected water after the first minute (5 times until the flow rate has been calibrated, in case the one in the form is far off) | **The valve is closed** and you get a notification: check for a broken or detached pipe |
+
+An opening with an alert doesn't change the calibrated flow rate: a fault isn't the zone's real flow.
+
 ### 9. Using the integration in your automations
 
 Everything you see on the card is an entity or an action, so you can use it in automations. Some examples:
@@ -486,6 +523,8 @@ When you're ready: **turn off** (don't delete) your automations, re-enable the t
 | The rain block triggers even when it's not raining | The weather is a forecast for your area: add your own rain sensor, which takes precedence. If the reason is "rain expected", lower *Rain expected within* or set it to 0 |
 | Skipped for rain, frost or wind but I want to water | Start with `force: true` from *Tools → Actions*, or tap the zone's tile to open it right away: see [Watering anyway](#watering-anyway-despite-a-block) |
 | Self-learning doesn't change the factor | It needs a moisture sensor, a cycle with formula or AI (not a fixed timer) and 3 hours without rain after watering. The card shows what it's doing |
+| "Little or no water" but water is flowing | The sensor probably measures a different line, or its unit is wrong: compare its value with the water actually used. With a meter, check that it updates while watering |
+| The flow sensor is refused in the form | It doesn't have a water unit: it must be a flow rate (L/min, m³/h, gal/min…) or a volume (L, m³, gal…) |
 | Liters stay at 0 | Check the zone's flow rate: with 0 L/min liters are always 0 |
 | "Failed to set up" after an update | *Settings → System → Logs*, search for `irrigazione_ai` and open an [issue](https://github.com/acaonweb/irrigazione-ai/issues) with the message |
 | A valve won't close | The integration retries three times and alerts you: check the valve's battery and radio coverage |
@@ -497,7 +536,7 @@ When you're ready: **turn off** (don't delete) your automations, re-enable the t
 | Step | What it asks |
 | --- | --- |
 | 1. System | Name; weather entity, outdoor temperature and humidity sensors, rain sensor, wind sensor: all optional (without weather or rain sensor the rain block stays inactive) |
-| 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional own formula |
+| 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor, optional own formula |
 | 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target |
 | 4. Formula | Jinja editor with a per-zone minutes preview |
 | 5. AI analysis | None, AI Task, OpenAI, Anthropic, Gemini or Ollama; behavior when the AI doesn't answer; notes for the AI (plants, pots, climate); prompt editor |
@@ -582,6 +621,7 @@ Tapping a zone opens or closes its valve (the safety close applies). Tapping a d
 | Per zone: *Schedule* select | Off, every other day, chosen days, every day; the days (`days`) and the zone's next watering (`next_run`) in the attributes |
 | Per zone: *Self-learning* switch | Turns self-learning on or off for the zone; factor, cycles learned, last peak and target in the attributes |
 | Per zone: *Learned factor* sensor | The zone's correction factor (1 = none), with its history |
+| Per zone: *Water problem* binary sensor | Only with a flow sensor: on for a leak, little or no water, or too much water (`problem` attribute: `leak`, `no_flow`, `high_flow`) |
 | Per zone: *Planned duration*, *AI duration*, *Expected end*, *Water today*, *Water total* | The zone's minutes, liters and times; the planned duration also holds the formula used and any error |
 
 ## 🛠️ Actions
@@ -683,7 +723,7 @@ Either way a notification is sent. With the manual timer, or with a duration pas
 
 ## 📒 History and water use
 
-Liters are computed as opening time × flow rate, for every opening (cycles and manual), and update every 30 seconds while a valve is open. "Today" resets at midnight, "this month" on the first of the month. History and counters survive restarts (they're saved in `.storage`) and are deleted if you remove the integration. The log keeps the last 1000 events.
+Liters are computed as opening time × flow rate, or measured when the zone has a flow sensor, for every opening (cycles and manual), and update every 30 seconds while a valve is open. "Today" resets at midnight, "this month" on the first of the month. History and counters survive restarts (they're saved in `.storage`) and are deleted if you remove the integration. The log keeps the last 1000 events.
 
 ## ❓ FAQ
 

@@ -76,6 +76,7 @@ from .const import (
     CONF_WIND_SENSOR,
     CONF_ZONE_ANCHOR,
     CONF_ZONE_DAYS,
+    CONF_ZONE_FLOW_SENSOR,
     CONF_ZONE_LEARNING,
     CONF_ZONE_NAME,
     CONF_ZONE_SCHEDULE,
@@ -120,6 +121,7 @@ from .const import (
     sensor_says_rain,
 )
 from .controller import ZoneConfig, _float_state
+from .flow import sensor_kind
 from .formula import FormulaError, render_formula
 
 # ----------------------------------------------------------------------
@@ -388,6 +390,10 @@ def _zone_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_ZONE_LEARNING, default=bool(defaults.get(CONF_ZONE_LEARNING, False))
             ): selector.BooleanSelector(),
             vol.Optional(
+                CONF_ZONE_FLOW_SENSOR,
+                description={"suggested_value": defaults.get(CONF_ZONE_FLOW_SENSOR)},
+            ): selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")),
+            vol.Optional(
                 CONF_FORMULA,
                 description={"suggested_value": defaults.get(CONF_FORMULA)},
             ): selector.TemplateSelector(),
@@ -513,6 +519,8 @@ def _clean_zone(
         data[key] = int(data[key])
     data[CONF_SOIL_VOLUME] = float(data[CONF_SOIL_VOLUME])
     data[CONF_ZONE_LEARNING] = bool(data.get(CONF_ZONE_LEARNING, False))
+    if not data.get(CONF_ZONE_FLOW_SENSOR):
+        data.pop(CONF_ZONE_FLOW_SENSOR, None)
     formula = (data.get(CONF_FORMULA) or "").strip()
     if formula:
         data[CONF_FORMULA] = formula
@@ -543,6 +551,16 @@ def _validate_zone(
         errors[CONF_VALVE] = "valve_in_use"
     if int(user_input[CONF_MIN_DURATION]) > int(user_input[CONF_MAX_DURATION]):
         errors[CONF_MAX_DURATION] = "min_greater_than_max"
+    flow_sensor = user_input.get(CONF_ZONE_FLOW_SENSOR)
+    if flow_sensor and hass is not None:
+        state = hass.states.get(flow_sensor)
+        # Un sensore non disponibile adesso si accetta: l'unità si legge quando torna
+        if (
+            state is not None
+            and state.state not in ("unavailable", "unknown")
+            and sensor_kind(state) is None
+        ):
+            errors[CONF_ZONE_FLOW_SENSOR] = "flow_sensor_unit"
     return errors
 
 

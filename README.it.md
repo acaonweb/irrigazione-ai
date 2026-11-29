@@ -92,6 +92,14 @@ Oltre alla pioggia in corso, un ciclo si salta quando:
 
 Ogni soglia si cambia o si spegne, e **ogni controllo usa solo i dati che ci sono**: se il tuo servizio meteo non dà le previsioni orarie o il vento, quel controllo si salta e l'irrigazione va avanti. Un dato mancante non blocca mai l'impianto.
 
+### 📏 Sensore di portata facoltativo per zona
+Hai un sensore di portata o un contatore d'acqua smart sulla linea di una zona? Aggiungilo alla zona e:
+- i litri sono **misurati** invece che stimati, nel registro, nei contatori e nella dashboard Energia;
+- la portata della zona **si tara da sola** con le misure;
+- arrivano gli **avvisi**: acqua che passa a valvola chiusa (perdita), poca o niente acqua a valvola aperta (rubinetto chiuso, gocciolatori intasati), molta più acqua del solito (tubo rotto; la zona si chiude subito).
+
+Funziona con i sensori di portata (L/min, L/h, m³/h, gal/min…) e con i contatori che salgono sempre (L, m³, gal, ft³…), riconosciuti dall'unità di misura. Senza sensore, o se smette di rispondere, i litri si contano come prima: minuti × portata.
+
 ### 📱 Live Activity su iPhone e Android
 Durante l'irrigazione il telefono mostra una **Live Activity** (schermata di blocco e Dynamic Island su iPhone) o un **Live Update** (Android 16+):
 
@@ -182,6 +190,7 @@ Questa sezione spiega con calma tutto quello che il wizard ti chiede. Se è la p
 | Sensori di **temperatura e umidità esterna** | No | Se mancano si usano quelli dell'entità meteo |
 | Un **sensore pioggia** tuo (pluviometro, sensore di pioggia, stazione meteo) | No | Più affidabile del meteo per il blocco pioggia: vedi il punto 3 bis |
 | Un **sensore vento** (`sensor.…` in km/h, m/s, mph o nodi) | No | Solo se la tua entità meteo non dà il vento, o se hai una stazione meteo: vedi il punto 3 bis |
+| Un **sensore di portata** o contatore d'acqua per zona | No | Per litri misurati e avvisi di perdita: vedi il punto 8 ter |
 | L'**app Home Assistant** (Companion) sul telefono | Solo per Live Activity e notifiche sul telefono | App Store o Google Play, accedendo al tuo Home Assistant |
 | **Accesso remoto** a Home Assistant | Solo per la Live Activity | Home Assistant Cloud (Nabu Casa) oppure un tuo indirizzo esterno con HTTPS, inserito anche nell'app |
 
@@ -419,6 +428,34 @@ La formula (o l'AI) dà una dose di partenza ragionevole, ma ogni vaso si compor
 
 **Che obiettivo scegliere.** Il 60% va bene per la maggior parte delle piante in vaso con un sensore capacitivo. Abbassalo (50–55%) per piante mediterranee e grasse, alzalo (65–70%) per ortaggi e piante assetate. Se vuoi obiettivi diversi per zona, usa due impianti.
 
+### 8 ter. Sensore di portata: litri misurati e avvisi sull'acqua
+
+Senza sensore l'integrazione **stima** i litri: minuti di apertura × portata della zona. Funziona bene finché la portata che hai scritto è giusta e la pressione non cambia. Un sensore sulla linea della zona invece li **misura**.
+
+**Quali sensori vanno bene.** Due tipi, riconosciuti da soli dall'unità di misura:
+
+| Tipo | Unità di esempio | Come si calcolano i litri | Dispositivi tipici |
+| --- | --- | --- | --- |
+| **Portata** (quanta ne passa adesso) | L/min, L/h, m³/h, gal/min, gal/h, ft³/min | Portata × tempo | Flussimetri a turbina letti da ESPHome o da uno Shelly |
+| **Contatore** (quanta ne è passata in tutto, sale sempre) | L, m³, gal, ft³ | Differenza fra due letture | Contatori d'acqua smart Zigbee o Wi-Fi |
+
+Dentro l'integrazione tutto viene convertito in litri, qualunque sia l'unità. Il form rifiuta un sensore che non misura acqua (per esempio una temperatura). Un sensore **per zona**, sulla linea di quella zona: un unico contatore sull'ingresso principale conterebbe insieme l'acqua di tutte le zone.
+
+**Come si aggiunge.** *Riconfigura* la zona e scegli il sensore in *Sensore di portata*. L'integrazione si ricarica.
+
+**Cosa cambia.**
+- **Litri misurati** nel registro, nei contatori *Acqua* e nella dashboard Energia. Se il sensore smette di rispondere per un tratto, quel tratto si conta con la stima, così i totali non restano mai vuoti. Un contatore che si aggiorna in ritardo viene aspettato per 2 minuti dopo la chiusura della valvola.
+- **Portata tarata da sola.** Dopo ogni apertura di almeno 2 minuti la portata misurata aggiorna una media, che poi si usa al posto di quella scritta nel form: per trasformare in minuti i litri dell'AI, nella formula (`flow_rate`) e per le stime. Le trovi tutte e due negli attributi del sensore *Acqua totale* della zona (`configured_flow_rate`, `measured_flow_rate`, `flow_rate_used`). `irrigazione_ai.reset_learning` riparte da zero.
+- **Avvisi**, con una notifica sui servizi di *Altre notifiche* e sul sensore binario *Problema acqua* della zona (l'attributo `problem` dice quale); nella card la zona diventa rossa:
+
+| Avviso | Quando | Cosa succede |
+| --- | --- | --- |
+| **Perdita** | Passa almeno 1 L con la valvola chiusa | Notifica; si spegne dopo un'ora senz'acqua o alla prossima apertura |
+| **Poca o niente acqua** | Meno del 20% dell'acqua attesa (dopo 3 minuti con un sensore di portata, a fine apertura con un contatore) | Notifica: controlla rubinetto, filtro, gocciolatori |
+| **Troppa acqua** | Più di 2,5 volte l'acqua attesa dopo il primo minuto (5 volte finché la portata non è tarata, nel caso quella del form sia molto lontana dal vero) | **La valvola si chiude** e arriva una notifica: controlla che un tubo non sia rotto o staccato |
+
+Un'apertura con un avviso non cambia la portata tarata: un guasto non è la portata vera della zona.
+
 ### 9. Usare l'integrazione nelle tue automazioni
 
 Tutto quello che vedi nella card è un'entità o un'azione, quindi puoi usarlo nelle automazioni. Alcuni esempi:
@@ -484,6 +521,8 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | Il blocco pioggia scatta anche quando non piove | Il meteo è una previsione per la zona: aggiungi un tuo sensore pioggia, che ha la precedenza. Se il motivo è "pioggia prevista", abbassa *Pioggia prevista entro* o mettila a 0 |
 | Saltata per pioggia, gelo o vento ma voglio irrigare | Avvia con `force: true` da *Strumenti → Azioni*, oppure tocca il riquadro della zona per aprirla subito: vedi [Irrigare lo stesso](#irrigare-lo-stesso-nonostante-un-blocco) |
 | L'autoapprendimento non cambia il fattore | Servono un sensore di umidità, un ciclo con formula o AI (non un timer fisso) e 3 ore senza pioggia dopo l'irrigazione. La card mostra cosa sta facendo |
+| "Poca o niente acqua" ma l'acqua passa | Probabilmente il sensore misura un'altra linea, o ha l'unità sbagliata: confronta il suo valore con l'acqua usata davvero. Con un contatore, controlla che si aggiorni durante l'irrigazione |
+| Il form rifiuta il sensore di portata | Non ha un'unità da acqua: deve essere una portata (L/min, m³/h, gal/min…) o un volume (L, m³, gal…) |
 | I litri restano a 0 | Controlla la portata della zona: con 0 L/min i litri sono sempre 0 |
 | "Impossibile configurare" dopo un aggiornamento | *Impostazioni → Sistema → Registri*, cerca `irrigazione_ai` e apri una [issue](https://github.com/acaonweb/irrigazione-ai/issues) con il messaggio |
 | Una valvola non si chiude | L'integrazione riprova tre volte e ti avvisa: controlla la batteria e la copertura radio della valvola |
@@ -496,7 +535,7 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | Passo | Cosa chiede |
 | --- | --- |
 | 1. Impianto | Nome; entità meteo, sensori di temperatura e umidità esterna, sensore pioggia, sensore vento: tutti facoltativi (senza meteo né sensore pioggia il blocco pioggia resta inattivo) |
-| 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, formula propria facoltativa |
+| 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata facoltativo, formula propria facoltativa |
 | 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso, zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento |
 | 4. Formula | Editor Jinja con anteprima dei minuti per zona |
 | 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |
@@ -581,6 +620,7 @@ Toccando una zona apri o chiudi la sua valvola (vale la chiusura di sicurezza). 
 | Per zona: selettore *Programmazione* | Spenta, un giorno sì e uno no, giorni scelti, tutti i giorni; negli attributi i giorni (`days`) e la prossima irrigazione della zona (`next_run`) |
 | Per zona: interruttore *Autoapprendimento* | Accende o spegne l'autoapprendimento della zona; negli attributi fattore, cicli appresi, ultimo picco e obiettivo |
 | Per zona: sensore *Fattore appreso* | Il fattore di correzione della zona (1 = nessuna), con il suo storico |
+| Per zona: sensore binario *Problema acqua* | Solo con un sensore di portata: acceso con perdita, poca o niente acqua, o troppa acqua (attributo `problem`: `leak`, `no_flow`, `high_flow`) |
 | Per zona: *Durata prevista*, *Durata AI*, *Fine prevista*, *Acqua oggi*, *Acqua totale* | Minuti, litri e orari della zona; nella durata prevista ci sono anche formula usata ed eventuale errore |
 
 ## 🛠️ Servizi
@@ -682,7 +722,7 @@ In ogni caso arriva una notifica. Con il timer manuale, o con una durata passata
 
 ## 📒 Storico e consumi
 
-I litri si calcolano come tempo di apertura per portata, per ogni apertura (cicli e manuali), e si aggiornano ogni 30 secondi mentre una valvola è aperta. "Oggi" si azzera a mezzanotte, "questo mese" il primo del mese. Storico e contatori restano dopo i riavvii (sono salvati in `.storage`) e vengono cancellati se rimuovi l'integrazione. Il registro conserva gli ultimi 1000 eventi.
+I litri si calcolano come tempo di apertura per portata, oppure si misurano se la zona ha un sensore di portata, per ogni apertura (cicli e manuali), e si aggiornano ogni 30 secondi mentre una valvola è aperta. "Oggi" si azzera a mezzanotte, "questo mese" il primo del mese. Storico e contatori restano dopo i riavvii (sono salvati in `.storage`) e vengono cancellati se rimuovi l'integrazione. Il registro conserva gli ultimi 1000 eventi.
 
 ## ❓ Domande frequenti
 

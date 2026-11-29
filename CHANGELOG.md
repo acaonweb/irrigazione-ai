@@ -4,10 +4,18 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-11-29
+
+### Added
+- **Optional flow sensor per zone**: a flow rate sensor (L/min, L/h, m³/h, gal/min…) or a water meter (L, m³, gal, ft³…), recognized from its unit and converted to liters. With it the liters are measured instead of estimated; without it, or when it doesn't answer, they are counted as before (minutes × flow rate).
+- The zone's flow rate calibrates itself from the measurements and is used for the AI liters, the formula and the estimates.
+- Water alerts with a notification and a new *Water problem* binary sensor: leak with the valve closed, little or no water with the valve open, and much more water than usual, which closes the valve right away.
+- Cards: a zone with a water problem turns red and shows what's wrong.
+
 ### Documentation
 - The integration is in the official Marketplace catalog: install it by searching for "Irrigazione AI", no custom repository needed.
 - New guide section on watering anyway despite a weather block (`force: true`, a single zone from the card, changing the thresholds).
-- New guide section on the manual timer buttons (15, 30, 60).
+- New guide sections on the manual timer buttons (15, 30, 60) and on the flow sensor.
 - Buy me a coffee link also at the top of the page.
 
 ## [0.16.3] - 2026-11-27

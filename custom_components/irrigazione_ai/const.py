@@ -60,6 +60,20 @@ LEARN_MAX_STEP: Final = 0.15  # variazione massima del fattore per ciclo
 LEARN_MIN_FACTOR: Final = 0.5
 LEARN_MAX_FACTOR: Final = 2.0
 SERVICE_RESET_LEARNING: Final = "reset_learning"
+
+# Sensore di portata per zona (facoltativo)
+FLOW_TAIL: Final = 120  # s dopo la chiusura in cui l'acqua conta ancora per la zona
+FLOW_CHECK_DELAY: Final = 180  # s dopo l'apertura per il controllo "poca acqua"
+FLOW_LOW_RATIO: Final = 0.2  # sotto il 20% dell'atteso: poca o niente acqua
+FLOW_HIGH_RATIO: Final = 2.5  # oltre 2,5 volte l'atteso: troppa acqua, si chiude
+# Prima della taratura la portata scritta nel form può essere molto lontana dal vero
+FLOW_HIGH_RATIO_UNCALIBRATED: Final = 5.0
+FLOW_HIGH_DELAY: Final = 60  # s dopo l'apertura per il controllo "troppa acqua"
+FLOW_HIGH_MIN_LITERS: Final = 1.0  # sotto questo volume non si parla di eccesso
+LEAK_LITERS: Final = 1.0  # litri a valvola chiusa per segnalare una perdita
+LEAK_CLEAR: Final = 3600  # s senza acqua perché l'allarme perdita si spenga
+FLOW_CAL_MIN_SECONDS: Final = 120  # aperture più brevi non tarano la portata
+FLOW_CAL_ALPHA: Final = 0.3  # peso dell'ultima misura nella portata tarata
 CONF_FORMULA: Final = "formula"
 
 RUN_MODE_PARALLEL: Final = "parallel"
@@ -127,6 +141,7 @@ DEFAULT_FREQUENCY: Final = FREQ_TWICE_WEEKLY
 CONF_ZONE_SCHEDULE: Final = "schedule"
 CONF_PLANTS: Final = "plants"
 CONF_ZONE_LEARNING: Final = "learning"
+CONF_ZONE_FLOW_SENSOR: Final = "flow_sensor"
 CONF_ZONE_DAYS: Final = "days"
 CONF_ZONE_ANCHOR: Final = "alternate_anchor"
 SCHEDULE_OFF: Final = "off"

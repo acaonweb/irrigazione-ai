@@ -15,6 +15,7 @@ zone_fields = {
   "schedule": ("When to water", "Every other day counts from the day you choose it. You can change it later from the card"),
   "days": ("Days (only with 'Chosen days')", "Ignored with the other choices"),
   "learning": ("Self-learning", "After each watering the zone checks how far its soil moisture rises and adjusts the next dose by itself. Needs a soil moisture sensor. You can also switch it on and off from the card"),
+  "flow_sensor": ("Flow sensor", "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water"),
   "formula": ("Zone formula", "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"),
  },
  "it": {
@@ -31,6 +32,7 @@ zone_fields = {
   "schedule": ("Quando irrigare", "Un giorno sì e uno no parte dal giorno in cui lo scegli. Si cambia poi anche dalla card"),
   "days": ("Giorni (solo con 'Giorni scelti')", "Ignorati con le altre scelte"),
   "learning": ("Autoapprendimento", "Dopo ogni irrigazione la zona guarda fin dove sale l'umidità del terriccio e corregge da sola la dose successiva. Serve un sensore di umidità. Si accende e si spegne anche dalla card"),
+  "flow_sensor": ("Sensore di portata", "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva"),
   "formula": ("Formula della zona", "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"),
  },
 }
@@ -117,6 +119,7 @@ T = {
   "err_name": "Enter a name.",
   "err_valve": "This valve is already used by another zone.",
   "err_minmax": "The minimum duration is greater than the maximum.",
+  "err_flow": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
   "sub_entry_type": "Zone",
   "sub_add": "Add zone",
   "sub_user_title": "New zone",
@@ -127,7 +130,7 @@ T = {
   "start_mode": {"sunset": "Sunset", "sunrise": "Sunrise", "time": "Fixed time"},
   "exposure": {"north": "North", "south": "South", "east": "East", "west": "West"},
   "entities": {
-   "binary_sensor": {"zone_dry": "Dry soil"},
+   "binary_sensor": {"zone_dry": "Dry soil", "zone_water_problem": "Water problem"},
    "switch": {"irrigation": "Irrigation", "rain_block": "Rain block", "ai_analysis": "AI analysis", "zone_learning": "Self-learning"},
    "select": {"zone_schedule": ("Schedule", {"off": "Off", "alternate": "Every other day", "days": "Chosen days", "daily": "Every day"}),
               "manual_timer": ("Manual timer", {"off": "Off (formula)", "15": "15 min", "30": "30 min", "60": "60 min"})},
@@ -202,6 +205,7 @@ T = {
   "err_name": "Inserisci un nome.",
   "err_valve": "Questa valvola è già usata da un'altra zona.",
   "err_minmax": "La durata minima è maggiore della massima.",
+  "err_flow": "Questo sensore non misura acqua: scegline uno in L/min, L/h, m³/h, gal/min (portata) oppure L, m³, gal (contatore).",
   "sub_entry_type": "Zona",
   "sub_add": "Aggiungi zona",
   "sub_user_title": "Nuova zona",
@@ -212,7 +216,7 @@ T = {
   "start_mode": {"sunset": "Tramonto", "sunrise": "Alba", "time": "Orario fisso"},
   "exposure": {"north": "Nord", "south": "Sud", "east": "Est", "west": "Ovest"},
   "entities": {
-   "binary_sensor": {"zone_dry": "Terriccio secco"},
+   "binary_sensor": {"zone_dry": "Terriccio secco", "zone_water_problem": "Problema acqua"},
    "switch": {"irrigation": "Irrigazione", "rain_block": "Blocco pioggia", "ai_analysis": "Analisi AI", "zone_learning": "Autoapprendimento"},
    "select": {"zone_schedule": ("Programmazione", {"off": "Spenta", "alternate": "Un giorno sì e uno no", "days": "Giorni scelti", "daily": "Tutti i giorni"}),
               "manual_timer": ("Timer manuale", {"off": "Off (formula)", "15": "15 min", "30": "30 min", "60": "60 min"})},
@@ -313,7 +317,7 @@ def build(lang):
        "schedule": {"title": t["sched_title"], "description": t["sched_desc"], "data": pd, "data_description": pdesc},
        **formula_steps,
       },
-      "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], **ai_errors},
+      "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"], **ai_errors},
       "abort": {"already_configured": t["already"]},
      },
      "options": {
@@ -328,7 +332,7 @@ def build(lang):
         "user": merge({"title": t["sub_user_title"]}, zone_step),
         "reconfigure": merge({"title": t["sub_reconf_title"]}, zone_step),
        },
-       "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"]},
+       "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"]},
        "abort": {"reconfigure_successful": t["sub_reconf_ok"]},
       }
      },

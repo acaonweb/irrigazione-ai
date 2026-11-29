@@ -146,6 +146,7 @@ class StatusSensor(IrrigazioneEntity, SensorEntity):
                 "schedule": find("select", f"{zone_id}_zone_schedule"),
                 "dry": find("binary_sensor", f"{zone_id}_zone_dry"),
                 "learning": find("switch", f"{zone_id}_zone_learning"),
+                "water_problem": find("binary_sensor", f"{zone_id}_zone_water_problem"),
                 "factor": find("sensor", f"{zone_id}_zone_learned_factor"),
             }
             for zone_id, zone in c.zones.items()
@@ -475,7 +476,21 @@ class ZoneWaterSensor(_WaterMixin, ZoneEntity, SensorEntity):
         """Per il totale: anche il mese in corso."""
         if self._period != "total":
             return None
-        return {"month": round(self.controller.history.zone(self.zone.zone_id).month, 1)}
+        c = self.controller
+        zone = c.zones.get(self.zone.zone_id, self.zone)
+        attrs: dict[str, Any] = {"month": round(c.history.zone(zone.zone_id).month, 1)}
+        if zone.flow_sensor:
+            data = c.learning.zones.get(zone.zone_id)
+            attrs.update(
+                {
+                    "flow_sensor": zone.flow_sensor,
+                    "configured_flow_rate": zone.configured_flow,
+                    "measured_flow_rate": data.measured_flow if data else None,
+                    "flow_rate_used": zone.flow_rate,
+                    "flow_measurements": data.flow_samples if data else 0,
+                }
+            )
+        return attrs
 
 
 class ZoneLearnedFactorSensor(ZoneEntity, SensorEntity):
