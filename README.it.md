@@ -716,6 +716,10 @@ Segnalazioni e idee sono benvenute nelle [issue](https://github.com/acaonweb/irr
 
 The full English documentation is in **[README.md](README.md)**.
 
+## Novità
+
+Cosa cambia in ogni versione: [CHANGELOG.md](CHANGELOG.md) (in inglese). Le stesse note compaiono nel Marketplace quando c'è un aggiornamento.
+
 ## Licenza
 
 MIT

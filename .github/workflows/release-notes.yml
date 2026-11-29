@@ -1,0 +1,51 @@
+name: Release notes
+
+# Quando pubblichi una release su GitHub, le sue note vengono prese da
+# CHANGELOG.md (sezione della versione, o [Unreleased] se manca).
+# Il Marketplace di Home Assistant le mostra quando c'è un aggiornamento.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da aggiornare (es. v0.16.3); vuoto = tutte le release"
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Scrive le note
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TAG}" ]; then
+            tags="${TAG}"
+            exact=""   # release nuova: se manca la sua sezione usa [Unreleased]
+          else
+            tags=$(gh release list --limit 100 --json tagName --jq '.[].tagName')
+            exact="--exact"   # release vecchie: solo la sezione della loro versione
+          fi
+          for tag in ${tags}; do
+            if ! python3 scripts/release_notes.py "${tag}" ${exact} > notes.md; then
+              echo "Nessuna sezione per ${tag} in CHANGELOG.md, note lasciate come sono"
+              continue
+            fi
+            # Testo scritto a mano nella release: resta, sotto il changelog
+            existing=$(gh release view "${tag}" --json body --jq .body)
+            if [ -n "${existing}" ] && ! grep -qF "$(head -n 1 notes.md)" <<< "${existing}"; then
+              printf '\n\n---\n\n%s\n' "${existing}" >> notes.md
+            fi
+            gh release edit "${tag}" --notes-file notes.md
+            echo "Note aggiornate per ${tag}"
+          done

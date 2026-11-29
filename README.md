@@ -711,6 +711,10 @@ If Irrigazione AI saves you water (and automations), you can buy me a coffee:
 
 Reports and ideas are welcome in the [issues](https://github.com/acaonweb/irrigazione-ai/issues).
 
+## Changelog
+
+What changed in each version: [CHANGELOG.md](CHANGELOG.md). The same notes appear in the Marketplace when an update is available.
+
 ## License
 
 MIT
