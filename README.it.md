@@ -15,8 +15,7 @@
 
 <p align="center">
   <b>L'impianto di irrigazione che decide da solo quanta acqua dare, zona per zona.</b><br>
-  Un wizard, nessuna automazione da scrivere. Formula tua o agronomo AI, Live Activity sul telefono, registro dei litri.
-<br>
+  Un wizard, nessuna automazione da scrivere. Formula tua o agronomo AI, Live Activity sul telefono, registro dei litri.<br><br>
   🌐 <a href="https://irrigazioneai.acaonweb.it/?lang=it"><b>irrigazioneai.acaonweb.it</b></a> — il sito, con tutte le funzioni a colpo d'occhio
 </p>
 
