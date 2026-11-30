@@ -16,6 +16,8 @@
 <p align="center">
   <b>L'impianto di irrigazione che decide da solo quanta acqua dare, zona per zona.</b><br>
   Un wizard, nessuna automazione da scrivere. Formula tua o agronomo AI, Live Activity sul telefono, registro dei litri.
+<br>
+  🌐 <a href="https://irrigazioneai.acaonweb.it/?lang=it"><b>irrigazioneai.acaonweb.it</b></a> — il sito, con tutte le funzioni a colpo d'occhio
 </p>
 
 <p align="center">
@@ -24,6 +26,7 @@
   <img src="https://img.shields.io/badge/Marketplace%20%2F%20HACS-default-41BDF5" alt="Marketplace / HACS">
   <img src="https://img.shields.io/badge/lingue-IT%20%7C%20EN-blue" alt="Italiano e inglese">
   <img src="https://img.shields.io/badge/licenza-MIT-green" alt="MIT">
+  <a href="https://irrigazioneai.acaonweb.it/?lang=it"><img src="https://img.shields.io/badge/sito-irrigazioneai.acaonweb.it-2f8cff" alt="Sito"></a>
   <a href="https://buymeacoffee.com/acaonweb"><img src="https://img.shields.io/badge/Buy%20me%20a%20coffee-acaonweb-FFDD00?logo=buymeacoffee&logoColor=black" alt="Buy me a coffee"></a>
 </p>
 
