@@ -270,7 +270,7 @@ La pioggia prevista segue l'interruttore *Blocco pioggia*, come la pioggia in co
 
 #### Irrigare lo stesso, nonostante un blocco
 
-Avviando dalla card (riquadro principale o interruttore *Irrigazione*) i blocchi valgono sempre. Se hai deciso che stavolta vuoi irrigare comunque, hai tre strade.
+Avviando dalla card (riquadro principale o interruttore *Irrigazione*), o all'orario programmato, i blocchi attivi valgono sempre. Se hai deciso che stavolta vuoi irrigare comunque, hai quattro strade.
 
 **1. Un ciclo intero, ignorando i blocchi.** L'azione `irrigazione_ai.start` ha l'opzione `force`: con `force: true` il ciclo parte anche se piove, se è prevista pioggia, se gela o se c'è vento forte. Vale solo per quella partenza; le soglie restano come sono.
 
@@ -288,7 +288,9 @@ data:
 
 **2. Una sola zona, subito.** Tocca il riquadro della zona nella card: la valvola si apre senza controlli meteo e si richiude da sola dopo i minuti della *chiusura di sicurezza*. Toccala di nuovo per chiuderla prima. È l'ideale per una bagnata veloce a un vaso.
 
-**3. Se il blocco scatta troppo spesso,** non forzarlo ogni volta: cambia le soglie in *Impostazioni → Dispositivi e servizi → Irrigazione AI → Configura*, passo *Programmazione*. Un campo del gelo vuoto, vento a 0 o pioggia prevista a 0 ore spengono il controllo corrispondente.
+**3. Solo per la pioggia: spegni il pulsante *Pioggia*.** Con il pulsante giallo *Pioggia* della card spento (interruttore *Blocco pioggia*), pioggia in corso e pioggia prevista non fermano più niente: partono sia i cicli programmati sia quelli avviati dalla card. Gelo e vento restano attivi. Ricordati di riaccenderlo, perché resta spento anche dopo un riavvio.
+
+**4. Se il blocco scatta troppo spesso,** non forzarlo ogni volta: cambia le soglie in *Impostazioni → Dispositivi e servizi → Irrigazione AI → Configura*, passo *Programmazione*. Un campo del gelo vuoto, vento a 0 o pioggia prevista a 0 ore spengono il controllo corrispondente.
 
 ### 3 ter. Formato di orari e date
 

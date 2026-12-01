@@ -272,7 +272,7 @@ The rain expected check follows the *Rain block* switch, like the rain falling n
 
 #### Watering anyway, despite a block
 
-When you start from the card (main tile or *Irrigation* switch) the blocks always apply. If you've decided you want to water this time anyway, you have three options.
+When you start from the card (main tile or *Irrigation* switch), or at the scheduled time, the active blocks always apply. If you've decided you want to water this time anyway, you have four options.
 
 **1. A full cycle, ignoring the blocks.** The `irrigazione_ai.start` action has a `force` option: with `force: true` the cycle starts even if it's raining, rain is expected, it's freezing or the wind is strong. It applies to that start only; the thresholds stay as they are.
 
@@ -290,7 +290,9 @@ data:
 
 **2. One zone, right now.** Tap the zone's tile on the card: the valve opens without any weather check and closes by itself after the *safety close* minutes. Tap it again to close it earlier. Handy for a quick watering of a single pot.
 
-**3. If the block triggers too often,** don't force it every time: change the thresholds in *Settings → Devices & services → Irrigazione AI → Configure*, *Scheduling* step. An empty frost field, wind at 0 or rain expected at 0 hours turns the matching check off.
+**3. Rain only: turn off the *Rain* button.** With the card's yellow *Rain* button off (*Rain block* switch), rain now and rain expected no longer stop anything: both scheduled cycles and cycles started from the card go ahead. Frost and wind stay active. Remember to turn it back on, since it stays off after a restart too.
+
+**4. If the block triggers too often,** don't force it every time: change the thresholds in *Settings → Devices & services → Irrigazione AI → Configure*, *Scheduling* step. An empty frost field, wind at 0 or rain expected at 0 hours turns the matching check off.
 
 ### 3c. Time and date format
 
