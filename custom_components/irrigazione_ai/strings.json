@@ -58,6 +58,20 @@
           "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
           "liters_dose": "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time",
           "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
+        },
+        "sections": {
+          "passes_settings": {
+            "name": "Several passes (optional)",
+            "description": "For clay soil, slopes or pots that drain fast: the dose is split into passes with a pause in between, so the water soaks in instead of running off. With 1 pass the zone waters in one go, as usual",
+            "data": {
+              "passes": "Passes",
+              "soak_minutes": "Pause between passes"
+            },
+            "data_description": {
+              "passes": "How many parts to split the dose into (1 = all at once)",
+              "soak_minutes": "Minutes with the valve closed between one pass and the next. In sequence, the other zones water during the pause"
+            }
+          }
         }
       },
       "zone_menu": {
@@ -385,6 +399,20 @@
             "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
             "liters_dose": "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time",
             "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
+          },
+          "sections": {
+            "passes_settings": {
+              "name": "Several passes (optional)",
+              "description": "For clay soil, slopes or pots that drain fast: the dose is split into passes with a pause in between, so the water soaks in instead of running off. With 1 pass the zone waters in one go, as usual",
+              "data": {
+                "passes": "Passes",
+                "soak_minutes": "Pause between passes"
+              },
+              "data_description": {
+                "passes": "How many parts to split the dose into (1 = all at once)",
+                "soak_minutes": "Minutes with the valve closed between one pass and the next. In sequence, the other zones water during the pause"
+              }
+            }
           }
         },
         "reconfigure": {
@@ -424,6 +452,20 @@
             "flow_sensor": "Optional: a water flow sensor on this zone's line, either a flow rate (L/min, L/h, m³/h, gal/min...) or a meter that only goes up (L, m³, gal...). With it the liters are measured instead of estimated, the flow rate calibrates itself and you get alerts for leaks, missing or excessive water",
             "liters_dose": "Needs a flow sensor: the valve closes when the liters decided by the formula or the AI have flowed, not after a number of minutes. The maximum duration stays as a safety limit; if the sensor stops answering, the zone finishes by time",
             "formula": "Optional: replaces the system formula for this zone only. Leave empty to use the system formula"
+          },
+          "sections": {
+            "passes_settings": {
+              "name": "Several passes (optional)",
+              "description": "For clay soil, slopes or pots that drain fast: the dose is split into passes with a pause in between, so the water soaks in instead of running off. With 1 pass the zone waters in one go, as usual",
+              "data": {
+                "passes": "Passes",
+                "soak_minutes": "Pause between passes"
+              },
+              "data_description": {
+                "passes": "How many parts to split the dose into (1 = all at once)",
+                "soak_minutes": "Minutes with the valve closed between one pass and the next. In sequence, the other zones water during the pause"
+              }
+            }
           }
         }
       },

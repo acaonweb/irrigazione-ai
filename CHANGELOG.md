@@ -4,8 +4,11 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-01
+
 ### Added
 - **Second start (optional)**, in a collapsed section of the *Scheduling* step: a second cycle on the same day at sunrise, at sunset or at a fixed time, for the zones due that day. Optional *only when it's hot* threshold: it runs only if the highest temperature expected in the next 12 hours reaches it (without temperature data it always runs). *Next watering* shows the nearer of the two.
+- **Several passes (cycle & soak)**, per zone, in a collapsed section of the zone form: the dose is split into up to 6 passes with a pause in between (15 minutes by default), so the water soaks in instead of running off. In sequence the passes alternate between zones and one zone's pause is used to water the others. Works with water by liters (each pass delivers its share), the pump, self-learning (after the last pass), the card (*pause · pass 1/3*, expected end including the pauses) and the Live Activity.
 - The AI receives, for each zone, the water already given in the last 24 hours and the hours since the last watering, so a second cycle on the same day isn't a full dose again.
 
 ## [0.19.0] - 2026-12-01

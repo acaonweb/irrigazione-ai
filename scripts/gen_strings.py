@@ -123,6 +123,11 @@ T = {
   "err_minmax": "The minimum duration is greater than the maximum.",
   "err_liters": "Water by liters needs a flow sensor on the zone.",
   "err_pump": "The pump or main valve can't be one of the zone valves.",
+  "passes_section": ("Several passes (optional)", "For clay soil, slopes or pots that drain fast: the dose is split into passes with a pause in between, so the water soaks in instead of running off. With 1 pass the zone waters in one go, as usual"),
+  "passes_fields": {
+   "passes": ("Passes", "How many parts to split the dose into (1 = all at once)"),
+   "soak_minutes": ("Pause between passes", "Minutes with the valve closed between one pass and the next. In sequence, the other zones water during the pause"),
+  },
   "start2_section": ("Second start (optional)", "For hot periods: a second cycle on the same day, for example at sunrise if the first one is at sunset. Each start is a full cycle for the zones due that day; the formula and the AI recalculate everything with fresh data"),
   "start2_fields": {
    "start2_mode": ("Second start", "Off, at sunrise, at sunset or at a fixed time"),
@@ -224,6 +229,11 @@ T = {
   "err_minmax": "La durata minima è maggiore della massima.",
   "err_liters": "La dose a litri richiede un sensore di portata sulla zona.",
   "err_pump": "La pompa o valvola principale non può essere una delle valvole delle zone.",
+  "passes_section": ("Più passate (facoltativo)", "Per terriccio argilloso, pendii o vasi che drenano in fretta: la dose si divide in più passate con una pausa in mezzo, così l'acqua penetra invece di scorrere via. Con 1 passata la zona irriga tutta in una volta, come sempre"),
+  "passes_fields": {
+   "passes": ("Passate", "In quante parti dividere la dose (1 = tutta insieme)"),
+   "soak_minutes": ("Pausa fra le passate", "Minuti a valvola chiusa fra una passata e l'altra. In sequenza, durante la pausa irrigano le altre zone"),
+  },
   "start2_section": ("Seconda partenza (facoltativa)", "Per i periodi caldi: un secondo ciclo nello stesso giorno, per esempio all'alba se il primo è al tramonto. Ogni partenza è un ciclo completo per le zone in programma quel giorno; formula e AI ricalcolano tutto con i dati del momento"),
   "start2_fields": {
    "start2_mode": ("Seconda partenza", "Spenta, all'alba, al tramonto o a un orario fisso"),
@@ -325,7 +335,10 @@ def build(lang):
     for k, (n, d, f) in t["svc"].items():
         svcs[k] = {"name": n, "description": d,
                    "fields": {fk: {"name": fv[0], "description": fv[1]} for fk, fv in f.items()}}
-    zone_step = {"data": zd, "data_description": zdesc}
+    zone_step = {"data": zd, "data_description": zdesc,
+                 "sections": {"passes_settings": {"name": t["passes_section"][0], "description": t["passes_section"][1],
+                              "data": {k: v[0] for k, v in t["passes_fields"].items()},
+                              "data_description": {k: v[1] for k, v in t["passes_fields"].items()}}}}
     formula_steps = {
         "formula": {"title": t["formula_title"], "description": t["formula_desc"],
                     "data": {"formula": t["formula_field"]},

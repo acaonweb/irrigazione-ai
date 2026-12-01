@@ -9,7 +9,7 @@
  * Opzioni comuni: entity (sensore "Stato" dell'impianto, facoltativo), title.
  */
 
-const CARD_VERSION = "0.19.0";
+const CARD_VERSION = "0.20.0";
 
 // Ultimi dati caricati, per card (sopravvive al cambio di vista/dashboard):
 // la card si mostra subito con questi e intanto si aggiorna.
@@ -25,7 +25,7 @@ const TEXT = {
   it: {
     general: "Irrigazione Generale", active: "Irrigazione attiva", inactive: "Irrigazione inattiva",
     blocked: { rain: "Saltata per pioggia", rain_forecast: "Saltata: pioggia prevista", frost: "Saltata: rischio gelo", wind: "Saltata: vento forte", ai: "Saltata dall'AI", ai_error: "AI non riuscita" },
-    next: "prossima", ends: "fine", remaining: "Tempo rimanente", zone: "Zona",
+    next: "prossima", ends: "fine", remaining: "Tempo rimanente", zone: "Zona", pass: "passata", soak: "pausa",
     moisture: "Umidità", dry: "🔴 Secco", ok: "🟢 Ottimale", wet: "💧 Umido",
     problem: { leak: "Perdita a valvola chiusa", no_flow: "Poca o niente acqua", high_flow: "Troppa acqua: zona chiusa" },
     planned: "Prevista", noSensor: "nessun sensore", unavailable: "non disponibile", battery: "Batteria", ai: "AI", rain: "Pioggia", setup: "Configura",
@@ -45,7 +45,7 @@ const TEXT = {
   en: {
     general: "Irrigation", active: "Watering", inactive: "Idle",
     blocked: { rain: "Skipped for rain", rain_forecast: "Skipped: rain expected", frost: "Skipped: frost risk", wind: "Skipped: strong wind", ai: "Skipped by AI", ai_error: "AI failed" },
-    next: "next", ends: "ends", remaining: "Time remaining", zone: "Zone",
+    next: "next", ends: "ends", remaining: "Time remaining", zone: "Zone", pass: "pass", soak: "pause",
     moisture: "Moisture", dry: "🔴 Dry", ok: "🟢 Good", wet: "💧 Wet",
     problem: { leak: "Leak with valve closed", no_flow: "Little or no water", high_flow: "Too much water: zone closed" },
     planned: "Planned", noSensor: "no sensor", unavailable: "unavailable", battery: "Battery", ai: "AI", rain: "Rain", setup: "Set up",
@@ -350,7 +350,9 @@ class IrrigazioneAiCard extends IrrigazioneAiBase {
     const byLiters = dose && !dose.fallback_to_time;
     const dur = this._s(z.duration);
     const litersZone = dur && dur.attributes && dur.attributes.liters_dose;
-    if (on && end && this._time(end.state)) chips.push(`<span class="chip blue">${t.ends} ${byLiters ? "~" : ""}${this._time(end.state)}</span>`);
+    const pass = end && end.attributes && end.attributes.passes ? end.attributes : null;
+    if (pass && (on || pass.soaking)) chips.push(`<span class="chip blue">${pass.soaking ? "⏸ " + t.soak + " · " : ""}${t.pass} ${pass.pass}/${pass.passes}</span>`);
+    if ((on || (pass && pass.soaking)) && end && this._time(end.state)) chips.push(`<span class="chip blue">${t.ends} ${byLiters ? "~" : ""}${this._time(end.state)}</span>`);
     if (on && byLiters) chips.push(`<span class="chip blue">💧 ${this._fmt(dose.liters_done || 0)} / ${this._fmt(dose.liters_target)} L</span>`);
     const plannedL = litersZone && planned !== null ? Number(dur.attributes.liters) : null;
     chips.push(`<span class="chip">${plannedL ? `🎯 ${this._fmt(plannedL)} L · ~` : "⏱ "}${planned === null ? "–" : planned + " " + t.min}</span>`);

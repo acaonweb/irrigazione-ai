@@ -106,7 +106,9 @@ from .const import (
     CONF_ZONE_LEARNING,
     CONF_ZONE_LITERS_DOSE,
     CONF_ZONE_NAME,
+    CONF_ZONE_PASSES,
     CONF_ZONE_SCHEDULE,
+    CONF_ZONE_SOAK,
     DEFAULT_AI_ON_ERROR,
     DEFAULT_CLOSE_ON_STARTUP,
     DEFAULT_COEFFICIENT,
@@ -123,6 +125,7 @@ from .const import (
     DEFAULT_RUN_MODE,
     DEFAULT_SAFETY_MINUTES,
     DEFAULT_SCHEDULE,
+    DEFAULT_SOAK_MINUTES,
     DEFAULT_SOIL_VOLUME,
     DEFAULT_START2_TIME,
     DEFAULT_START_MODE,
@@ -148,6 +151,7 @@ from .const import (
     LITERS_CHECK_INTERVAL,
     LITERS_CLOSED_GRACE,
     LITERS_LIVE_SHIFT,
+    MAX_PASSES,
     RAIN_STATES,
     RUN_MODE_SEQUENTIAL,
     SCHEDULE_ALTERNATE,
@@ -216,6 +220,9 @@ class ZoneConfig:
     learning: bool = False
     flow_sensor: str | None = None
     liters_dose: bool = False
+    # Più passate: la dose si divide in `passes` aperture, con `soak` minuti di pausa
+    passes: int = 1
+    soak: int = DEFAULT_SOAK_MINUTES
     # Portata scritta nel form; flow_rate è quella usata (tarata dal sensore se c'è)
     configured_flow: float = 0.0
 
@@ -251,6 +258,8 @@ class ZoneConfig:
             learning=bool(data.get(CONF_ZONE_LEARNING, False)),
             flow_sensor=data.get(CONF_ZONE_FLOW_SENSOR) or None,
             liters_dose=bool(data.get(CONF_ZONE_LITERS_DOSE, False)),
+            passes=min(MAX_PASSES, max(1, int(data.get(CONF_ZONE_PASSES) or 1))),
+            soak=max(1, int(data.get(CONF_ZONE_SOAK) or DEFAULT_SOAK_MINUTES)),
             configured_flow=float(data.get(CONF_FLOW_RATE, DEFAULT_FLOW_RATE)),
         )
 
@@ -296,6 +305,11 @@ class ZoneRun:
     liters_target: float | None = None
     # La zona a litri è tornata a tempo (sensore assente durante l'irrigazione)
     fallback: bool = False
+    # Più passate: quante fatte, litri delle passate finite, fine dell'ultima
+    passes_done: int = 0
+    liters_prev: float = 0.0
+    last_pass_end: datetime | None = None
+    moisture_before: float | None = None
 
 
 def _float_state(hass: HomeAssistant, entity_id: str | None) -> float | None:
@@ -1491,18 +1505,44 @@ class IrrigationController:
         """Calcola orari di inizio/fine di ogni zona."""
         now = dt_util.utcnow()
         sequential = self.config.get(CONF_RUN_MODE, DEFAULT_RUN_MODE) == RUN_MODE_SEQUENTIAL
-        self.zone_runs = {}
-        start = now
-        for zone_id, minutes in durations.items():
-            end = start + timedelta(minutes=minutes)
-            self.zone_runs[zone_id] = ZoneRun(
+        self.zone_runs = {
+            zone_id: ZoneRun(
                 minutes=minutes,
-                starts_at=start,
-                ends_at=end,
+                starts_at=now,
+                ends_at=now,
                 liters_target=(targets or {}).get(zone_id),
             )
-            if sequential:
-                start = end
+            for zone_id, minutes in durations.items()
+        }
+        # Orari stimati: in parallelo ogni zona da sola, in sequenza passata dopo passata
+        if not sequential:
+            for zone_id, run in self.zone_runs.items():
+                zone = self.zones[zone_id]
+                run.ends_at = now + timedelta(
+                    minutes=run.minutes + zone.soak * (zone.passes - 1)
+                )
+            return
+        clock = now
+        for zone_id, index in self._sequence():
+            zone, run = self.zones[zone_id], self.zone_runs[zone_id]
+            if index > 0 and run.last_pass_end is not None:
+                clock = max(clock, run.last_pass_end + timedelta(minutes=zone.soak))
+            if index == 0:
+                run.starts_at = clock
+            clock += timedelta(minutes=run.minutes / zone.passes)
+            run.last_pass_end = run.ends_at = clock
+        for run in self.zone_runs.values():
+            run.last_pass_end = None
+
+    def _sequence(self) -> list[tuple[str, int]]:
+        """Ordine delle passate in sequenza: prima passata di tutte le zone, poi la seconda..."""
+        rounds = max((self.zones[zid].passes for zid in self.zone_runs), default=1)
+        return [
+            (zone_id, index)
+            for index in range(rounds)
+            for zone_id in self.zone_runs
+            if index < self.zones[zone_id].passes
+        ]
 
     # ------------------------------------------------------------------
     # Dose a litri
@@ -1538,17 +1578,26 @@ class IrrigationController:
         flow = self._flow.get(zone_id)
         if flow is None or "opened_at" not in flow:
             return None
-        return round(flow.get("liters", 0.0), 1)
+        run = self.zone_runs.get(zone_id) if self.running else None
+        prev = run.liters_prev if run is not None else 0.0
+        return round(prev + flow.get("liters", 0.0), 1)
 
-    async def _wait_liters(self, zone: ZoneConfig, run: ZoneRun) -> None:
+    async def _wait_liters(
+        self,
+        zone: ZoneConfig,
+        run: ZoneRun,
+        target: float,
+        minutes: float,
+        start: datetime,
+        after: timedelta,
+    ) -> None:
         """Tiene aperta la zona finché non arrivano i litri, o fino alla durata massima.
 
-        Se il sensore smette di rispondere, la zona finisce a tempo (i minuti
-        previsti), come se fosse una zona senza sensore.
+        Con più passate valgono litri e minuti della passata; `after` è il tempo
+        delle passate che restano. Se il sensore smette di rispondere, la zona
+        finisce a tempo (i minuti previsti), come se fosse una zona senza sensore.
         """
-        target = run.liters_target or 0.0
-        cap = max(zone.max_duration, run.minutes) * 60
-        start = run.starts_at
+        cap = max(zone.max_duration, run.minutes) * 60 / zone.passes
         closed_since: datetime | None = None
         live_end = run.ends_at
         while True:
@@ -1573,11 +1622,11 @@ class IrrigationController:
                 or self.water_problem.get(zone.zone_id) == "no_flow"
             ):
                 run.fallback = True  # sensore perso: si finisce a tempo
-                run.ends_at = start + timedelta(minutes=run.minutes)
+                run.ends_at = start + timedelta(minutes=minutes) + after
                 self.async_update_listeners()
                 await self.live.async_update(silent=True)
             if run.fallback:
-                if elapsed >= run.minutes * 60:
+                if elapsed >= minutes * 60:
                     return
                 continue
             done = flow.get("liters", 0.0)
@@ -1585,7 +1634,7 @@ class IrrigationController:
                 return
             if zone.flow_rate > 0:
                 remaining = (target - done) / zone.flow_rate * 60
-                run.ends_at = now + timedelta(seconds=min(remaining, cap - elapsed))
+                run.ends_at = now + timedelta(seconds=min(remaining, cap - elapsed)) + after
             self.async_update_listeners()
             if abs((run.ends_at - live_end).total_seconds()) >= LITERS_LIVE_SHIFT:
                 live_end = run.ends_at
@@ -1595,16 +1644,7 @@ class IrrigationController:
         sequential = self.config.get(CONF_RUN_MODE, DEFAULT_RUN_MODE) == RUN_MODE_SEQUENTIAL
         try:
             if sequential:
-                order = list(self.zone_runs)
-                for index, zone_id in enumerate(order):
-                    # Con la pompa la zona dopo si apre prima che questa si chiuda,
-                    # così la pompa non si ferma e non riparte a ogni zona
-                    handover = (
-                        order[index + 1]
-                        if self.pump is not None and index + 1 < len(order)
-                        else None
-                    )
-                    await self._async_run_zone(zone_id, handover)
+                await self._async_run_sequence(self._sequence())
             else:
                 await asyncio.gather(
                     *(self._async_run_zone(zone_id) for zone_id in list(self.zone_runs))
@@ -1632,34 +1672,83 @@ class IrrigationController:
             _LOGGER.info("Ciclo finito: applico la nuova configurazione")
             self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
 
-    async def _async_run_zone(self, zone_id: str, handover: str | None = None) -> None:
+    async def _async_run_zone(self, zone_id: str) -> None:
+        """In parallelo: tutte le passate di una zona, con le pause in mezzo."""
+        zone = self.zones[zone_id]
+        for index in range(zone.passes):
+            if index > 0:
+                await _sleep(zone.soak * 60)
+            await self._async_pass(zone_id, index)
+
+    async def _async_run_sequence(self, items: list[tuple[str, int]]) -> None:
+        """In sequenza: una passata alla volta; una zona aspetta la sua pausa."""
+        for position, (zone_id, index) in enumerate(items):
+            zone, run = self.zones[zone_id], self.zone_runs[zone_id]
+            if index > 0 and run.last_pass_end is not None:
+                wait = run.last_pass_end + timedelta(minutes=zone.soak) - dt_util.utcnow()
+                if wait.total_seconds() > 0:
+                    await _sleep(wait.total_seconds())
+            nxt = items[position + 1] if position + 1 < len(items) else None
+            await self._async_pass(zone_id, index, nxt)
+
+    def _ready(self, item: tuple[str, int]) -> bool:
+        """La passata può partire subito (prima passata, o pausa già finita)?"""
+        zone_id, index = item
+        run = self.zone_runs[zone_id]
+        if index == 0 or run.last_pass_end is None:
+            return True
+        soak = timedelta(minutes=self.zones[zone_id].soak)
+        return dt_util.utcnow() >= run.last_pass_end + soak
+
+    async def _async_pass(
+        self, zone_id: str, index: int, nxt: tuple[str, int] | None = None
+    ) -> None:
+        """Una passata: apre, aspetta minuti o litri della passata, chiude."""
         zone = self.zones[zone_id]
         run = self.zone_runs[zone_id]
-        # Ricalcola gli orari a partire da adesso (in sequenza le zone
-        # successive partono quando finisce la precedente).
-        run.starts_at = dt_util.utcnow()
-        run.ends_at = run.starts_at + timedelta(minutes=run.minutes)
+        now = dt_util.utcnow()
+        pass_minutes = run.minutes / zone.passes
+        rest = zone.passes - index - 1
+        after = timedelta(minutes=rest * (pass_minutes + zone.soak))
+        if index == 0:
+            run.starts_at = now
+            run.moisture_before = self.zone_moisture(zone)
+        run.ends_at = now + timedelta(minutes=pass_minutes) + after
         run.active = True
-        before = self.zone_moisture(zone)
         self.async_update_listeners()
         await self._open_valve(zone.valve)
         try:
             if run.liters_target:
-                await self._wait_liters(zone, run)
+                await self._wait_liters(
+                    zone, run, run.liters_target / zone.passes, pass_minutes, now, after
+                )
             else:
-                await _sleep(run.minutes * 60)
+                await _sleep(pass_minutes * 60)
         finally:
             run.active = False
-            run.done = True
-        if handover is not None and (nxt := self.zone_runs.get(handover)) is not None:
-            # La zona dopo risulta del ciclo (non un'apertura manuale) già da ora
-            nxt.active = True
-            nxt.starts_at = dt_util.utcnow()
-            await self._open_valve(self.zones[handover].valve)
+            run.passes_done = index + 1
+            run.done = run.passes_done >= zone.passes
+        flow = self._flow.get(zone_id)
+        if flow is not None and "opened_at" in flow:
+            run.liters_prev += flow.get("liters", 0.0)
+        if (
+            nxt is not None
+            and self.pump is not None
+            and nxt[0] != zone_id
+            and self._ready(nxt)
+        ):
+            # Con la pompa la passata dopo si apre prima che questa si chiuda,
+            # così la pompa non si ferma e non riparte a ogni zona
+            nxt_run = self.zone_runs[nxt[0]]
+            nxt_run.active = True  # del ciclo, non un'apertura manuale
+            if nxt[1] == 0:
+                nxt_run.starts_at = dt_util.utcnow()
+            await self._open_valve(self.zones[nxt[0]].valve)
         if self._is_open(zone.valve):
             await self._close_valve(zone.valve)
-        if self._learn_cycle and self.learning_active(zone):
-            self._start_observation(zone, before)
+        run.last_pass_end = dt_util.utcnow()
+        if run.done and self._learn_cycle and self.learning_active(zone):
+            self._start_observation(zone, run.moisture_before)
         self.async_update_listeners()
         if any(not r.done for r in self.zone_runs.values()):
             await self.live.async_update(silent=True)

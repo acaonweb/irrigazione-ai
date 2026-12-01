@@ -129,6 +129,9 @@ A **calendar** records:
 
 The *Water today / this month / total* sensors, for the system and for each zone, can be added to the **Energy dashboard**.
 
+### 🌊 Several passes, for soil that won't drink
+Clay soil, slopes or pots that drain fast: instead of giving all the water at once, the zone splits it into **several passes with a pause in between**, so the water soaks in instead of running off. In sequence, the other zones water during the pause. It's optional, zone by zone: with a single pass nothing changes.
+
 ### 🔌 Pump or main valve, if you have one
 If your water comes from a pump (well, tank, booster) or goes through a main valve, the integration turns it on and off together with the zones, in the right order: valve first, then pump; at the end pump first, then valve. It's an optional section of the wizard: if you don't have a pump, nothing changes.
 
@@ -226,6 +229,12 @@ This section calmly explains everything the wizard asks you. If it's your first 
 **Plants.** Write in your own words what grows in the zone, as precisely as you can: "rosemary, lavender and thyme in a planter", "tomatoes and basil", "lemon tree in a 50 cm pot", "freshly transplanted geraniums". The AI knows the water needs of common plants and doses accordingly: Mediterranean plants want little, vegetables, flowers and young plants more. You can also use them in the formula with the `plants` variable.
 
 **Zone formula.** Optional: if you write one, it applies only to this zone and replaces the system's formula (see step 6).
+
+**Several passes (optional).** At the bottom of the zone form there's a **Several passes (optional)** section, collapsed while the zone does a single pass. Use it when the water runs off instead of soaking in: clay or compacted soil, slopes, small pots that drain straight out of the bottom.
+- **Passes:** how many parts to split the dose into (1 to 6). With 1 the zone waters in one go, as usual.
+- **Pause between passes:** minutes with the valve closed between one pass and the next (15 by default), the time the water needs to sink in.
+
+The total dose doesn't change: 24 minutes in 3 passes are 3 openings of 8 minutes. With water by liters, each pass delivers its share of the liters. In parallel each zone does its own passes with its own pauses. In sequence the first pass of every zone goes first, then the second and so on: one zone's pause is used to water the others, and it only waits if the others finish before the pause is over. During the pause the card shows *⏸ pause · pass 1/3* and the expected end, which includes the pauses. Self-learning watches the moisture after the last pass.
 
 ### 3. When to water: time and days
 
@@ -577,7 +586,7 @@ When you're ready: **turn off** (don't delete) your automations, re-enable the t
 | Step | What it asks |
 | --- | --- |
 | 1. System | Name; weather entity, outdoor temperature and humidity sensors, rain sensor, wind sensor: all optional (without weather or rain sensor the rain block stays inactive) |
-| 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor and water by liters, optional own formula |
+| 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor and water by liters, optional own formula; in an optional, collapsed section, several passes with the pause between them |
 | 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; in an optional, collapsed section, a second start with the "only when it's hot" threshold; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target; in an optional, collapsed section, pump or main valve with its delay |
 | 4. Formula | Jinja editor with a per-zone minutes preview |
 | 5. AI analysis | None, AI Task, OpenAI, Anthropic, Gemini or Ollama; behavior when the AI doesn't answer; notes for the AI (plants, pots, climate); prompt editor |

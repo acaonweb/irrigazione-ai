@@ -87,7 +87,9 @@ from .const import (
     CONF_ZONE_LEARNING,
     CONF_ZONE_LITERS_DOSE,
     CONF_ZONE_NAME,
+    CONF_ZONE_PASSES,
     CONF_ZONE_SCHEDULE,
+    CONF_ZONE_SOAK,
     DATE_FORMATS,
     DEFAULT_AI_MODELS,
     DEFAULT_AI_ON_ERROR,
@@ -108,6 +110,7 @@ from .const import (
     DEFAULT_RUN_MODE,
     DEFAULT_SAFETY_MINUTES,
     DEFAULT_SCHEDULE,
+    DEFAULT_SOAK_MINUTES,
     DEFAULT_SOIL_VOLUME,
     DEFAULT_START2_TIME,
     DEFAULT_START_MODE,
@@ -117,6 +120,7 @@ from .const import (
     DEFAULT_ZONE_DAYS,
     DOMAIN,
     EXPOSURES,
+    MAX_PASSES,
     RAIN_STATES,
     RUN_MODE_PARALLEL,
     RUN_MODE_SEQUENTIAL,
@@ -474,6 +478,31 @@ def _zone_schema(defaults: dict[str, Any]) -> vol.Schema:
                 CONF_ZONE_LITERS_DOSE,
                 default=bool(defaults.get(CONF_ZONE_LITERS_DOSE, False)),
             ): selector.BooleanSelector(),
+            # Più passate: sezione chiusa finché la zona fa una passata sola
+            vol.Optional(PASSES_SECTION): section(
+                vol.Schema(
+                    {
+                        vol.Required(
+                            CONF_ZONE_PASSES, default=int(defaults.get(CONF_ZONE_PASSES) or 1)
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=1, max=MAX_PASSES, step=1,
+                                mode=selector.NumberSelectorMode.BOX,
+                            )
+                        ),
+                        vol.Required(
+                            CONF_ZONE_SOAK,
+                            default=int(defaults.get(CONF_ZONE_SOAK) or DEFAULT_SOAK_MINUTES),
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=1, max=180, step=1, unit_of_measurement="min",
+                                mode=selector.NumberSelectorMode.BOX,
+                            )
+                        ),
+                    }
+                ),
+                {"collapsed": int(defaults.get(CONF_ZONE_PASSES) or 1) <= 1},
+            ),
             vol.Optional(
                 CONF_FORMULA,
                 description={"suggested_value": defaults.get(CONF_FORMULA)},
@@ -576,6 +605,9 @@ def _clean_zone(
 ) -> dict[str, Any]:
     """Normalizza i numeri (il selettore restituisce float) e la programmazione."""
     data = dict(user_input)
+    data.update(data.pop(PASSES_SECTION, None) or {})
+    data[CONF_ZONE_PASSES] = min(MAX_PASSES, max(1, int(data.get(CONF_ZONE_PASSES) or 1)))
+    data[CONF_ZONE_SOAK] = max(1, int(data.get(CONF_ZONE_SOAK) or DEFAULT_SOAK_MINUTES))
     previous = previous or {}
     data[CONF_ZONE_DAYS] = [d for d in WEEKDAYS if d in data.get(CONF_ZONE_DAYS, [])]
     plants = (data.get(CONF_PLANTS) or "").strip()
@@ -649,6 +681,7 @@ def _validate_zone(
 
 
 PUMP_SECTION = "pump_settings"
+PASSES_SECTION = "passes_settings"
 START2_SECTION = "second_start"
 
 

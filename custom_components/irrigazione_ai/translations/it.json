@@ -58,6 +58,20 @@
           "flow_sensor": "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva",
           "liters_dose": "Serve un sensore di portata: la valvola si chiude quando sono passati i litri decisi dalla formula o dall'AI, non dopo un numero di minuti. La durata massima resta come limite di sicurezza; se il sensore smette di rispondere, la zona finisce a tempo",
           "formula": "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"
+        },
+        "sections": {
+          "passes_settings": {
+            "name": "Più passate (facoltativo)",
+            "description": "Per terriccio argilloso, pendii o vasi che drenano in fretta: la dose si divide in più passate con una pausa in mezzo, così l'acqua penetra invece di scorrere via. Con 1 passata la zona irriga tutta in una volta, come sempre",
+            "data": {
+              "passes": "Passate",
+              "soak_minutes": "Pausa fra le passate"
+            },
+            "data_description": {
+              "passes": "In quante parti dividere la dose (1 = tutta insieme)",
+              "soak_minutes": "Minuti a valvola chiusa fra una passata e l'altra. In sequenza, durante la pausa irrigano le altre zone"
+            }
+          }
         }
       },
       "zone_menu": {
@@ -385,6 +399,20 @@
             "flow_sensor": "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva",
             "liters_dose": "Serve un sensore di portata: la valvola si chiude quando sono passati i litri decisi dalla formula o dall'AI, non dopo un numero di minuti. La durata massima resta come limite di sicurezza; se il sensore smette di rispondere, la zona finisce a tempo",
             "formula": "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"
+          },
+          "sections": {
+            "passes_settings": {
+              "name": "Più passate (facoltativo)",
+              "description": "Per terriccio argilloso, pendii o vasi che drenano in fretta: la dose si divide in più passate con una pausa in mezzo, così l'acqua penetra invece di scorrere via. Con 1 passata la zona irriga tutta in una volta, come sempre",
+              "data": {
+                "passes": "Passate",
+                "soak_minutes": "Pausa fra le passate"
+              },
+              "data_description": {
+                "passes": "In quante parti dividere la dose (1 = tutta insieme)",
+                "soak_minutes": "Minuti a valvola chiusa fra una passata e l'altra. In sequenza, durante la pausa irrigano le altre zone"
+              }
+            }
           }
         },
         "reconfigure": {
@@ -424,6 +452,20 @@
             "flow_sensor": "Facoltativo: un sensore dell'acqua sulla linea di questa zona, di portata (L/min, L/h, m³/h, gal/min...) oppure un contatore che sale sempre (L, m³, gal...). Con il sensore i litri sono misurati invece che stimati, la portata si tara da sola e arrivano avvisi per perdite, acqua assente o eccessiva",
             "liters_dose": "Serve un sensore di portata: la valvola si chiude quando sono passati i litri decisi dalla formula o dall'AI, non dopo un numero di minuti. La durata massima resta come limite di sicurezza; se il sensore smette di rispondere, la zona finisce a tempo",
             "formula": "Facoltativa: sostituisce la formula dell'impianto solo per questa zona. Lascia vuoto per usare quella dell'impianto"
+          },
+          "sections": {
+            "passes_settings": {
+              "name": "Più passate (facoltativo)",
+              "description": "Per terriccio argilloso, pendii o vasi che drenano in fretta: la dose si divide in più passate con una pausa in mezzo, così l'acqua penetra invece di scorrere via. Con 1 passata la zona irriga tutta in una volta, come sempre",
+              "data": {
+                "passes": "Passate",
+                "soak_minutes": "Pausa fra le passate"
+              },
+              "data_description": {
+                "passes": "In quante parti dividere la dose (1 = tutta insieme)",
+                "soak_minutes": "Minuti a valvola chiusa fra una passata e l'altra. In sequenza, durante la pausa irrigano le altre zone"
+              }
+            }
           }
         }
       },

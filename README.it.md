@@ -127,6 +127,9 @@ Un **calendario** registra:
 
 I sensori *Acqua oggi / questo mese / totale*, per l'impianto e per ogni zona, si possono aggiungere alla **dashboard Energia**.
 
+### 🌊 Più passate, per la terra che non beve
+Terriccio argilloso, pendii o vasi che drenano in fretta: invece di dare tutta l'acqua in una volta, la zona la divide in **più passate con una pausa in mezzo**, così l'acqua penetra invece di scorrere via. In sequenza, durante la pausa irrigano le altre zone. È facoltativo, zona per zona: con una passata sola non cambia niente.
+
 ### 🔌 Pompa o valvola principale, se ce l'hai
 Se l'acqua arriva da una pompa (pozzo, cisterna, autoclave) o passa da una valvola generale, l'integrazione la accende e la spegne insieme alle zone, nell'ordine giusto: prima la valvola, poi la pompa; alla fine prima la pompa, poi la valvola. È una sezione facoltativa del wizard: chi non ha la pompa non vede cambiare niente.
 
@@ -224,6 +227,12 @@ Questa sezione spiega con calma tutto quello che il wizard ti chiede. Se è la p
 **Piante.** Scrivi con parole tue cosa cresce nella zona, il più precise possibile: "rosmarino, lavanda e timo in fioriera", "pomodori e basilico", "limone in vaso da 50 cm", "gerani appena trapiantati". L'AI conosce il fabbisogno d'acqua delle piante comuni e dosa di conseguenza: le mediterranee ne vogliono poca, ortaggi, fiori e piante giovani di più. Puoi usarle anche nella formula con la variabile `plants`.
 
 **Formula della zona.** Facoltativa: se la scrivi, vale solo per questa zona e sostituisce quella dell'impianto (vedi il punto 6).
+
+**Più passate (facoltativo).** In fondo al form della zona c'è la sezione **Più passate (facoltativo)**, chiusa finché la zona fa una passata sola. Serve quando l'acqua scorre via invece di penetrare: terriccio argilloso o compatto, pendii, vasi piccoli che drenano subito dal fondo.
+- **Passate:** in quante parti dividere la dose (da 1 a 6). Con 1 la zona irriga tutta in una volta, come sempre.
+- **Pausa fra le passate:** minuti a valvola chiusa fra una passata e l'altra (15 di default), il tempo che serve all'acqua per scendere.
+
+La dose totale non cambia: 24 minuti in 3 passate sono 3 aperture da 8 minuti. Con la dose a litri, ogni passata eroga la sua parte di litri. In parallelo ogni zona fa le sue passate con le sue pause. In sequenza si fa prima la prima passata di tutte le zone, poi la seconda e così via: la pausa di una zona serve a irrigare le altre, e si aspetta solo se le altre finiscono prima che la pausa sia passata. Durante la pausa la card mostra *⏸ pausa · passata 1/3* e la fine prevista, che conta anche le pause. L'autoapprendimento osserva l'umidità dopo l'ultima passata.
 
 ### 3. Quando irrigare: orario e giorni
 
@@ -576,7 +585,7 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | Passo | Cosa chiede |
 | --- | --- |
 | 1. Impianto | Nome; entità meteo, sensori di temperatura e umidità esterna, sensore pioggia, sensore vento: tutti facoltativi (senza meteo né sensore pioggia il blocco pioggia resta inattivo) |
-| 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata e dose a litri facoltativi, formula propria facoltativa |
+| 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata e dose a litri facoltativi, formula propria facoltativa; in una sezione facoltativa, chiusa, più passate con la pausa fra l'una e l'altra |
 | 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso; in una sezione facoltativa, chiusa, una seconda partenza con la soglia "solo se fa caldo"; zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento; in una sezione facoltativa, chiusa, pompa o valvola principale con il suo ritardo |
 | 4. Formula | Editor Jinja con anteprima dei minuti per zona |
 | 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |

@@ -356,17 +356,31 @@ class ZoneEndSensor(ZoneEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
-        """Con la dose a litri: litri da erogare e già erogati; l'ora è una stima."""
+        """Dose a litri (litri da erogare e già erogati) e passate; l'ora può essere una stima."""
         c = self.controller
         run = c.zone_runs.get(self.zone.zone_id)
-        if not c.running or run is None or run.done or not run.liters_target:
+        if not c.running or run is None or run.done:
             return None
-        return {
-            "liters_target": run.liters_target,
-            "liters_done": c.liters_done(self.zone.zone_id) if run.active else 0.0,
-            "estimated": True,
-            "fallback_to_time": run.fallback,
-        }
+        attrs: dict[str, Any] = {}
+        zone = c.zones.get(self.zone.zone_id)
+        if zone is not None and zone.passes > 1:
+            attrs["passes"] = zone.passes
+            attrs["pass"] = run.passes_done + 1 if run.active else max(1, run.passes_done)
+            attrs["soaking"] = not run.active and 0 < run.passes_done < zone.passes
+        if run.liters_target:
+            attrs.update(
+                {
+                    "liters_target": run.liters_target,
+                    "liters_done": (
+                        c.liters_done(self.zone.zone_id)
+                        if run.active
+                        else round(run.liters_prev, 1)
+                    ),
+                    "estimated": True,
+                    "fallback_to_time": run.fallback,
+                }
+            )
+        return attrs or None
 
 
 class AiDecisionSensor(IrrigazioneEntity, SensorEntity):

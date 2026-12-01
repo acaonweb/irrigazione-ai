@@ -155,6 +155,11 @@ CONF_PLANTS: Final = "plants"
 CONF_ZONE_LEARNING: Final = "learning"
 CONF_ZONE_FLOW_SENSOR: Final = "flow_sensor"
 CONF_ZONE_LITERS_DOSE: Final = "liters_dose"
+# Più passate (cycle & soak): la dose si divide, con una pausa fra una passata e l'altra
+CONF_ZONE_PASSES: Final = "passes"
+CONF_ZONE_SOAK: Final = "soak_minutes"
+DEFAULT_SOAK_MINUTES: Final = 15
+MAX_PASSES: Final = 6
 LITERS_CHECK_INTERVAL: Final = 5  # s fra un controllo e l'altro dei litri erogati
 LITERS_LIVE_SHIFT: Final = 120  # s di spostamento dell'ora di fine stimata per aggiornare la Live Activity
 LITERS_CLOSED_GRACE: Final = 15  # s con la valvola chiusa da fuori prima di smettere di aspettare
