@@ -4,8 +4,13 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-01
+
+### Added
+- **Pump or main valve** (optional section of the *Scheduling* step, collapsed): it turns on a few seconds after a zone opens and off a few seconds before the last zone closes, so a pump never pushes against closed valves. It follows every opening (cycles, card, valves opened by hand), stays on across zones in sequence (the next zone opens just before the previous one closes) and is turned off first on stop, errors and, with *Close valves on startup*, after a restart. Without a pump nothing changes.
+
 ### Documentation
-- README: how to add the *Water total* sensors to the Energy dashboard; link to the website irrigazioneai.acaonweb.it.
+- README: how to add the *Water total* sensors to the Energy dashboard; turning off the *Rain* button as a way to water despite the rain; link to the website irrigazioneai.acaonweb.it.
 
 ## [0.18.0] - 2026-11-29
 

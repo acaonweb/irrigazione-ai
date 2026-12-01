@@ -125,11 +125,15 @@ Un **calendario** registra:
 
 I sensori *Acqua oggi / questo mese / totale*, per l'impianto e per ogni zona, si possono aggiungere alla **dashboard Energia**.
 
+### 🔌 Pompa o valvola principale, se ce l'hai
+Se l'acqua arriva da una pompa (pozzo, cisterna, autoclave) o passa da una valvola generale, l'integrazione la accende e la spegne insieme alle zone, nell'ordine giusto: prima la valvola, poi la pompa; alla fine prima la pompa, poi la valvola. È una sezione facoltativa del wizard: chi non ha la pompa non vede cambiare niente.
+
 ### 🛡️ Pensato per non allagare niente
 - **Blocco pioggia** collegato al meteo o, meglio, a un **tuo sensore pioggia**, più **pioggia prevista**, **gelo** e **vento forte**.
 - **Chiusura di sicurezza** per le valvole aperte a mano.
 - **Chiusura automatica** delle valvole rimaste aperte se Home Assistant si riavvia a metà ciclo.
 - **Tre tentativi** di chiusura per ogni valvola, con avviso se non si chiude.
+- Con una **pompa**, mai pompa accesa con tutte le valvole chiuse: si accende dopo la valvola e si spegne prima.
 - Se l'AI non risponde scegli tu se irrigare con la formula, spegnere l'AI o saltare il ciclo. In ogni caso ricevi una notifica.
 
 ### 🎛️ Quattro card pronte all'uso
@@ -194,6 +198,7 @@ Questa sezione spiega con calma tutto quello che il wizard ti chiede. Se è la p
 | Un **sensore pioggia** tuo (pluviometro, sensore di pioggia, stazione meteo) | No | Più affidabile del meteo per il blocco pioggia: vedi il punto 3 bis |
 | Un **sensore vento** (`sensor.…` in km/h, m/s, mph o nodi) | No | Solo se la tua entità meteo non dà il vento, o se hai una stazione meteo: vedi il punto 3 bis |
 | Un **sensore di portata** o contatore d'acqua per zona | No | Per litri misurati e avvisi di perdita: vedi il punto 8 ter |
+| Una **pompa** o una **valvola generale** (`switch.…` o `valve.…`) | No | Solo se l'acqua arriva da pozzo, cisterna o autoclave, o passa da una valvola principale: vedi il punto 8 quater |
 | L'**app Home Assistant** (Companion) sul telefono | Solo per Live Activity e notifiche sul telefono | App Store o Google Play, accedendo al tuo Home Assistant |
 | **Accesso remoto** a Home Assistant | Solo per la Live Activity | Home Assistant Cloud (Nabu Casa) oppure un tuo indirizzo esterno con HTTPS, inserito anche nell'app |
 
@@ -468,6 +473,21 @@ Un'apertura con un avviso non cambia la portata tarata: un guasto non è la port
 - **Quando non si usa:** con il timer manuale o con una durata data a `irrigazione_ai.start` valgono i minuti scelti.
 - **Nella card** la zona mostra la dose (`🎯 14 L · ~20 min`) e, durante l'irrigazione, l'avanzamento (`💧 9 / 14 L`) con l'ora di fine preceduta da `~`. Anche la Live Activity mostra i litri e l'ora di fine stimata.
 
+### 8 quater. Pompa o valvola principale
+
+Solo se l'acqua delle zone arriva da una **pompa** (pozzo, cisterna, autoclave) o passa da una **valvola generale** da aprire prima delle altre. Se non ce l'hai, salta questo punto: senza pompa non cambia niente.
+
+La imposti in *Impostazioni → Dispositivi e servizi → Irrigazione AI → Configura*, nella sezione **Pompa o valvola principale (facoltativa)** in fondo al passo *Programmazione*: è chiusa finché non la apri. Ti chiede l'entità (`switch.…` o `valve.…`, non una delle valvole delle zone) e un **ritardo** in secondi (5 di default).
+
+Cosa fa:
+
+- **Segue le zone.** La pompa è accesa ogni volta che almeno una zona è aperta, qualunque sia il motivo: ciclo programmato, avvio dalla card, tocco su una zona, valvola aperta a mano o da un'altra automazione. Quando l'ultima zona si chiude, la pompa si spegne.
+- **Ordine sicuro.** All'avvio si apre prima la valvola della zona e, dopo il ritardo, si accende la pompa. Alla fine si spegne prima la pompa e, dopo il ritardo, si chiude l'ultima valvola. Così la pompa non spinge mai contro valvole tutte chiuse, che per molte pompe è dannoso. Con una semplice valvola generale questo ordine non fa differenza.
+- **Zone in sequenza.** La zona successiva si apre un attimo prima che la precedente si chiuda, così la pompa resta accesa per tutto il ciclo invece di fermarsi e ripartire a ogni zona.
+- **Stop, errori e riavvii.** Fermando il ciclo o in caso di errore si spegne prima la pompa e poi si chiudono le valvole. Con *Chiudi le valvole all'avvio* attivo, una pompa rimasta accesa senza zone aperte dopo un riavvio si spegne. Per spegnerla si fanno gli stessi tre tentativi delle valvole, con avviso se non si spegne.
+
+Se accendi la pompa tu, a mano, con le zone chiuse, l'integrazione non la tocca: la spegne solo quando si chiude l'ultima zona.
+
 ### 9. Usare l'integrazione nelle tue automazioni
 
 Tutto quello che vedi nella card è un'entità o un'azione, quindi puoi usarlo nelle automazioni. Alcuni esempi:
@@ -548,7 +568,7 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | --- | --- |
 | 1. Impianto | Nome; entità meteo, sensori di temperatura e umidità esterna, sensore pioggia, sensore vento: tutti facoltativi (senza meteo né sensore pioggia il blocco pioggia resta inattivo) |
 | 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata e dose a litri facoltativi, formula propria facoltativa |
-| 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso, zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento |
+| 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso, zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento; in una sezione facoltativa, chiusa, pompa o valvola principale con il suo ritardo |
 | 4. Formula | Editor Jinja con anteprima dei minuti per zona |
 | 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |
 

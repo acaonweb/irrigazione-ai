@@ -80,6 +80,8 @@ from .const import (
     CONF_MOISTURE,
     CONF_NOTIFY,
     CONF_PLANTS,
+    CONF_PUMP,
+    CONF_PUMP_DELAY,
     CONF_RAIN_FORECAST_HOURS,
     CONF_RAIN_SENSOR,
     CONF_RUN_MODE,
@@ -111,6 +113,7 @@ from .const import (
     DEFAULT_LEARN_TARGET,
     DEFAULT_MAX_DURATION,
     DEFAULT_MIN_DURATION,
+    DEFAULT_PUMP_DELAY,
     DEFAULT_RAIN_FORECAST_HOURS,
     DEFAULT_RUN_MODE,
     DEFAULT_SAFETY_MINUTES,
@@ -132,13 +135,13 @@ from .const import (
     FLOW_HIGH_RATIO_UNCALIBRATED,
     FLOW_LOW_RATIO,
     FLOW_TAIL,
+    FROST_FORECAST_HOURS,
     LEAK_CLEAR,
     LEAK_LITERS,
+    LEARN_WINDOW,
     LITERS_CHECK_INTERVAL,
     LITERS_CLOSED_GRACE,
     LITERS_LIVE_SHIFT,
-    FROST_FORECAST_HOURS,
-    LEARN_WINDOW,
     RAIN_STATES,
     RUN_MODE_SEQUENTIAL,
     SCHEDULE_ALTERNATE,
@@ -158,8 +161,8 @@ from .const import (
     WEEKDAYS,
     sensor_says_rain,
 )
-from .formula import FormulaError, render_formula
 from .flow import FlowMeter
+from .formula import FormulaError, render_formula
 from .history import IrrigationHistory
 from .learning import LearningStore, apply_factor
 from .live import LiveActivity
@@ -358,6 +361,9 @@ class IrrigationController:
         self._safety_timers: dict[str, Callable[[], None]] = {}
         # Ultima chiusura comandata per valvola (per riconoscere i rimbalzi)
         self._closed_at: dict[str, datetime] = {}
+        # Pompa o valvola principale: segue le valvole delle zone
+        self._pump_lock = asyncio.Lock()
+        self._closing: set[str] = set()  # valvole che si stanno chiudendo
 
         # Allarme terriccio secco: zone secche e timer in attesa
         self.dry: dict[str, bool] = {}
@@ -667,6 +673,9 @@ class IrrigationController:
                         zone.valve,
                     )
                     await self._close_valve(zone.valve)
+            if self.pump is not None and self._is_open(self.pump) and not self._zone_open():
+                _LOGGER.warning("Pompa %s accesa all'avvio senza zone aperte: la spengo", self.pump)
+                await self._pump_stop()
 
         self._unsubs.append(
             async_call_later(self.hass, STARTUP_CLOSE_DELAY, _close_open_valves)
@@ -1504,8 +1513,16 @@ class IrrigationController:
         sequential = self.config.get(CONF_RUN_MODE, DEFAULT_RUN_MODE) == RUN_MODE_SEQUENTIAL
         try:
             if sequential:
-                for zone_id in list(self.zone_runs):
-                    await self._async_run_zone(zone_id)
+                order = list(self.zone_runs)
+                for index, zone_id in enumerate(order):
+                    # Con la pompa la zona dopo si apre prima che questa si chiuda,
+                    # così la pompa non si ferma e non riparte a ogni zona
+                    handover = (
+                        order[index + 1]
+                        if self.pump is not None and index + 1 < len(order)
+                        else None
+                    )
+                    await self._async_run_zone(zone_id, handover)
             else:
                 await asyncio.gather(
                     *(self._async_run_zone(zone_id) for zone_id in list(self.zone_runs))
@@ -1533,7 +1550,7 @@ class IrrigationController:
             _LOGGER.info("Ciclo finito: applico la nuova configurazione")
             self.hass.config_entries.async_schedule_reload(self.entry.entry_id)
 
-    async def _async_run_zone(self, zone_id: str) -> None:
+    async def _async_run_zone(self, zone_id: str, handover: str | None = None) -> None:
         zone = self.zones[zone_id]
         run = self.zone_runs[zone_id]
         # Ricalcola gli orari a partire da adesso (in sequenza le zone
@@ -1552,6 +1569,11 @@ class IrrigationController:
         finally:
             run.active = False
             run.done = True
+        if handover is not None and (nxt := self.zone_runs.get(handover)) is not None:
+            # La zona dopo risulta del ciclo (non un'apertura manuale) già da ora
+            nxt.active = True
+            nxt.starts_at = dt_util.utcnow()
+            await self._open_valve(self.zones[handover].valve)
         if self._is_open(zone.valve):
             await self._close_valve(zone.valve)
         if self._learn_cycle and self.learning_active(zone):
@@ -1592,6 +1614,57 @@ class IrrigationController:
         state = self.hass.states.get(entity_id)
         return state is not None and state.state in OPEN_STATES
 
+    @property
+    def pump(self) -> str | None:
+        """Pompa o valvola principale, se c'è (mai la valvola di una zona)."""
+        pump = self.config.get(CONF_PUMP)
+        if not pump or any(zone.valve == pump for zone in self.zones.values()):
+            return None
+        return str(pump)
+
+    @property
+    def pump_delay(self) -> float:
+        """Secondi tra la valvola della zona e la pompa."""
+        try:
+            return max(0.0, float(self.config.get(CONF_PUMP_DELAY, DEFAULT_PUMP_DELAY)))
+        except (TypeError, ValueError):
+            return float(DEFAULT_PUMP_DELAY)
+
+    def _zone_open(self, exclude: str | None = None) -> bool:
+        """C'è una valvola di zona aperta (oltre a `exclude`)?"""
+        return any(
+            zone.valve != exclude
+            and zone.valve not in self._closing
+            and self._is_open(zone.valve)
+            for zone in self.zones.values()
+        )
+
+    async def _pump_follow(self) -> None:
+        """Accende la pompa dopo l'apertura di una zona (prima la valvola, poi la pompa)."""
+        pump = self.pump
+        if pump is None or self._is_open(pump):
+            return
+        async with self._pump_lock:
+            await _sleep(self.pump_delay)
+            if self._is_open(pump) or not self._zone_open():
+                return  # già accesa, o la zona si è richiusa nel frattempo
+            try:
+                await self._open_valve(pump)
+            except Exception:  # noqa: BLE001 - l'irrigazione va avanti lo stesso
+                _LOGGER.warning("Accensione della pompa %s fallita", pump)
+
+    async def _pump_stop(self) -> None:
+        """Spegne la pompa, con gli stessi tentativi delle valvole."""
+        pump = self.pump
+        if pump is not None and self._is_open(pump):
+            await self._close_entity(pump)
+
+    async def _pump_stop_if_idle(self) -> None:
+        """Nessuna zona aperta (es. chiusa a mano): la pompa si spegne."""
+        async with self._pump_lock:
+            if not self._zone_open():
+                await self._pump_stop()
+
     async def _open_valve(self, entity_id: str) -> None:
         domain = entity_id.split(".", 1)[0]
         service = "open_valve" if domain == "valve" else "turn_on"
@@ -1600,9 +1673,22 @@ class IrrigationController:
         )
 
     async def _close_valve(self, entity_id: str) -> None:
+        self._closing.add(entity_id)
+        try:
+            if (pump := self.pump) is not None:
+                async with self._pump_lock:
+                    if self._is_open(pump) and not self._zone_open(exclude=entity_id):
+                        # Ultima zona aperta: prima la pompa, poi la valvola
+                        await self._pump_stop()
+                        await _sleep(self.pump_delay)
+            self._closed_at[entity_id] = dt_util.utcnow()
+            await self._close_entity(entity_id)
+        finally:
+            self._closing.discard(entity_id)
+
+    async def _close_entity(self, entity_id: str) -> None:
         domain = entity_id.split(".", 1)[0]
         service = "close_valve" if domain == "valve" else "turn_off"
-        self._closed_at[entity_id] = dt_util.utcnow()
         for attempt in range(CLOSE_RETRIES):
             try:
                 await self.hass.services.async_call(
@@ -1618,8 +1704,19 @@ class IrrigationController:
 
     async def _close_all(self) -> None:
         to_close = [z.valve for z in self.zones.values() if self._is_open(z.valve)]
-        if to_close:
-            await asyncio.gather(*(self._close_valve(v) for v in to_close))
+        pump = self.pump
+        try:
+            if pump is not None:
+                self._closing.update(to_close)
+                async with self._pump_lock:
+                    if self._is_open(pump):
+                        await self._pump_stop()  # prima la pompa, poi le valvole
+                        if to_close:
+                            await _sleep(self.pump_delay)
+            if to_close:
+                await asyncio.gather(*(self._close_valve(v) for v in to_close))
+        finally:
+            self._closing.difference_update(to_close)
 
     # ------------------------------------------------------------------
     # Sicurezza per aperture manuali
@@ -1645,6 +1742,8 @@ class IrrigationController:
             if cancel := self._safety_timers.pop(entity_id, None):
                 cancel()
             self.manual_close_at.pop(entity_id, None)
+            if self.pump is not None and not self._zone_open():
+                self.hass.async_create_task(self._pump_stop_if_idle())
             self.async_update_listeners()
             if not self.running and self.live.active:
                 if any(self.history.is_open(z) for z in self.zones):
@@ -1674,6 +1773,8 @@ class IrrigationController:
             self._unsubs.append(async_call_later(self.hass, BOUNCE_WINDOW, _recheck))
             return
 
+        if self.pump is not None:
+            self.hass.async_create_task(self._pump_follow())
         was_counting = self.history.is_open(zone.zone_id)
         self.history.valve_opened(zone.zone_id, new_state.last_changed, manual=not by_cycle)
         if not was_counting:

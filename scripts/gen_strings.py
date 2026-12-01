@@ -122,6 +122,12 @@ T = {
   "err_valve": "This valve is already used by another zone.",
   "err_minmax": "The minimum duration is greater than the maximum.",
   "err_liters": "Water by liters needs a flow sensor on the zone.",
+  "err_pump": "The pump or main valve can't be one of the zone valves.",
+  "pump_section": ("Pump or main valve (optional)", "Only if your system has a pump (well, tank, booster) or a main valve to open before the zones. Leave empty if you don't have one"),
+  "pump_fields": {
+   "pump": ("Pump or main valve", "Switch or valve entity. It turns on a few seconds after a zone opens and turns off a few seconds before the last zone closes, so the pump never pushes against closed valves. It follows every opening: cycles, the card and valves opened by hand"),
+   "pump_delay": ("Delay", "Seconds between the zone valve and the pump, when starting and when stopping"),
+  },
   "err_flow": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
   "sub_entry_type": "Zone",
   "sub_add": "Add zone",
@@ -209,6 +215,12 @@ T = {
   "err_valve": "Questa valvola è già usata da un'altra zona.",
   "err_minmax": "La durata minima è maggiore della massima.",
   "err_liters": "La dose a litri richiede un sensore di portata sulla zona.",
+  "err_pump": "La pompa o valvola principale non può essere una delle valvole delle zone.",
+  "pump_section": ("Pompa o valvola principale (facoltativa)", "Solo se il tuo impianto ha una pompa (pozzo, cisterna, autoclave) o una valvola generale da aprire prima delle zone. Lascia vuoto se non ce l'hai"),
+  "pump_fields": {
+   "pump": ("Pompa o valvola principale", "Entità switch o valve. Si accende qualche secondo dopo l'apertura di una zona e si spegne qualche secondo prima della chiusura dell'ultima, così la pompa non spinge mai contro valvole chiuse. Segue ogni apertura: cicli, card e valvole aperte a mano"),
+   "pump_delay": ("Ritardo", "Secondi tra valvola della zona e pompa, all'accensione e allo spegnimento"),
+  },
   "err_flow": "Questo sensore non misura acqua: scegline uno in L/min, L/h, m³/h, gal/min (portata) oppure L, m³, gal (contatore).",
   "sub_entry_type": "Zona",
   "sub_add": "Aggiungi zona",
@@ -309,6 +321,9 @@ def build(lang):
         "ai_details": {"title": t["aid_title"], "description": t["aid_desc"],
                        "data": t["aid_fields"], "data_description": t["aid_fields_desc"]},
     }
+    pump_sections = {"pump_settings": {"name": t["pump_section"][0], "description": t["pump_section"][1],
+                     "data": {k: v[0] for k, v in t["pump_fields"].items()},
+                     "data_description": {k: v[1] for k, v in t["pump_fields"].items()}}}
     ai_errors = {"invalid_auth": t["err_auth"], "cannot_connect": t["err_conn"], "ai_failed": t["err_ai"], "prompt_invalid": t["err_prompt"]}
     return {
      "config": {
@@ -318,15 +333,15 @@ def build(lang):
        "zone": merge({"title": t["zone_title"], "description": t["zone_desc"]}, zone_step),
        "zone_menu": {"title": t["menu_title"], "description": t["menu_desc"],
                      "menu_options": {"zone": t["menu_zone"], "schedule": t["menu_schedule"]}},
-       "schedule": {"title": t["sched_title"], "description": t["sched_desc"], "data": pd, "data_description": pdesc},
+       "schedule": {"title": t["sched_title"], "description": t["sched_desc"], "data": pd, "data_description": pdesc, "sections": pump_sections},
        **formula_steps,
       },
-      "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"], "liters_dose_needs_sensor": t["err_liters"], **ai_errors},
+      "error": {"name_required": t["err_name"], "valve_in_use": t["err_valve"], "min_greater_than_max": t["err_minmax"], "formula_invalid": t["err_formula"], "flow_sensor_unit": t["err_flow"], "liters_dose_needs_sensor": t["err_liters"], "pump_is_zone_valve": t["err_pump"], **ai_errors},
       "abort": {"already_configured": t["already"]},
      },
      "options": {
-      "step": {"init": {"title": t["opt_title"], "data": merge(sd, pd), "data_description": merge(sdesc, pdesc)}, **formula_steps},
-      "error": {"formula_invalid": t["err_formula"], **ai_errors},
+      "step": {"init": {"title": t["opt_title"], "data": merge(sd, pd), "data_description": merge(sdesc, pdesc), "sections": pump_sections}, **formula_steps},
+      "error": {"formula_invalid": t["err_formula"], "pump_is_zone_valve": t["err_pump"], **ai_errors},
      },
      "config_subentries": {
       "zone": {

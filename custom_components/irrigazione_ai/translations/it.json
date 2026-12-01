@@ -106,6 +106,20 @@
           "frost_temperature": "Temperatura attuale o delle prossime 3 ore di previsione. Lascia vuoto per spegnere il controllo",
           "wind_max": "Vento dal sensore vento o dall'entità meteo (0 = spento). Si salta il controllo se manca il dato del vento",
           "learn_target": "Umidità del terriccio che una zona con autoapprendimento dovrebbe raggiungere dopo l'irrigazione"
+        },
+        "sections": {
+          "pump_settings": {
+            "name": "Pompa o valvola principale (facoltativa)",
+            "description": "Solo se il tuo impianto ha una pompa (pozzo, cisterna, autoclave) o una valvola generale da aprire prima delle zone. Lascia vuoto se non ce l'hai",
+            "data": {
+              "pump": "Pompa o valvola principale",
+              "pump_delay": "Ritardo"
+            },
+            "data_description": {
+              "pump": "Entità switch o valve. Si accende qualche secondo dopo l'apertura di una zona e si spegne qualche secondo prima della chiusura dell'ultima, così la pompa non spinge mai contro valvole chiuse. Segue ogni apertura: cicli, card e valvole aperte a mano",
+              "pump_delay": "Secondi tra valvola della zona e pompa, all'accensione e allo spegnimento"
+            }
+          }
         }
       },
       "formula": {
@@ -163,6 +177,7 @@
       "formula_invalid": "La formula non funziona: {error}",
       "flow_sensor_unit": "Questo sensore non misura acqua: scegline uno in L/min, L/h, m³/h, gal/min (portata) oppure L, m³, gal (contatore).",
       "liters_dose_needs_sensor": "La dose a litri richiede un sensore di portata sulla zona.",
+      "pump_is_zone_valve": "La pompa o valvola principale non può essere una delle valvole delle zone.",
       "invalid_auth": "La API key è stata rifiutata ({error}). Controlla che sia copiata per intero, che sia ancora attiva e che il progetto possa usare il modello scelto.",
       "cannot_connect": "Servizio non raggiungibile: {error}",
       "ai_failed": "La richiesta di prova non è riuscita: {error}",
@@ -221,6 +236,20 @@
           "frost_temperature": "Temperatura attuale o delle prossime 3 ore di previsione. Lascia vuoto per spegnere il controllo",
           "wind_max": "Vento dal sensore vento o dall'entità meteo (0 = spento). Si salta il controllo se manca il dato del vento",
           "learn_target": "Umidità del terriccio che una zona con autoapprendimento dovrebbe raggiungere dopo l'irrigazione"
+        },
+        "sections": {
+          "pump_settings": {
+            "name": "Pompa o valvola principale (facoltativa)",
+            "description": "Solo se il tuo impianto ha una pompa (pozzo, cisterna, autoclave) o una valvola generale da aprire prima delle zone. Lascia vuoto se non ce l'hai",
+            "data": {
+              "pump": "Pompa o valvola principale",
+              "pump_delay": "Ritardo"
+            },
+            "data_description": {
+              "pump": "Entità switch o valve. Si accende qualche secondo dopo l'apertura di una zona e si spegne qualche secondo prima della chiusura dell'ultima, così la pompa non spinge mai contro valvole chiuse. Segue ogni apertura: cicli, card e valvole aperte a mano",
+              "pump_delay": "Secondi tra valvola della zona e pompa, all'accensione e allo spegnimento"
+            }
+          }
         }
       },
       "formula": {
@@ -273,6 +302,7 @@
     },
     "error": {
       "formula_invalid": "La formula non funziona: {error}",
+      "pump_is_zone_valve": "La pompa o valvola principale non può essere una delle valvole delle zone.",
       "invalid_auth": "La API key è stata rifiutata ({error}). Controlla che sia copiata per intero, che sia ancora attiva e che il progetto possa usare il modello scelto.",
       "cannot_connect": "Servizio non raggiungibile: {error}",
       "ai_failed": "La richiesta di prova non è riuscita: {error}",

@@ -106,6 +106,20 @@
           "frost_temperature": "Current temperature or the next 3 hours of forecast. Leave empty to turn the check off",
           "wind_max": "Wind from the wind sensor or the weather entity (0 = off). Skipped if no wind data is available",
           "learn_target": "Soil moisture a zone with self-learning should reach after watering"
+        },
+        "sections": {
+          "pump_settings": {
+            "name": "Pump or main valve (optional)",
+            "description": "Only if your system has a pump (well, tank, booster) or a main valve to open before the zones. Leave empty if you don't have one",
+            "data": {
+              "pump": "Pump or main valve",
+              "pump_delay": "Delay"
+            },
+            "data_description": {
+              "pump": "Switch or valve entity. It turns on a few seconds after a zone opens and turns off a few seconds before the last zone closes, so the pump never pushes against closed valves. It follows every opening: cycles, the card and valves opened by hand",
+              "pump_delay": "Seconds between the zone valve and the pump, when starting and when stopping"
+            }
+          }
         }
       },
       "formula": {
@@ -163,6 +177,7 @@
       "formula_invalid": "The formula does not work: {error}",
       "flow_sensor_unit": "This sensor doesn't measure water: choose one in L/min, L/h, m³/h, gal/min (flow rate) or L, m³, gal (meter).",
       "liters_dose_needs_sensor": "Water by liters needs a flow sensor on the zone.",
+      "pump_is_zone_valve": "The pump or main valve can't be one of the zone valves.",
       "invalid_auth": "The API key was rejected ({error}). Check that it was copied whole, that it is still active and that the project can use the chosen model.",
       "cannot_connect": "Cannot reach the service: {error}",
       "ai_failed": "The test request failed: {error}",
@@ -221,6 +236,20 @@
           "frost_temperature": "Current temperature or the next 3 hours of forecast. Leave empty to turn the check off",
           "wind_max": "Wind from the wind sensor or the weather entity (0 = off). Skipped if no wind data is available",
           "learn_target": "Soil moisture a zone with self-learning should reach after watering"
+        },
+        "sections": {
+          "pump_settings": {
+            "name": "Pump or main valve (optional)",
+            "description": "Only if your system has a pump (well, tank, booster) or a main valve to open before the zones. Leave empty if you don't have one",
+            "data": {
+              "pump": "Pump or main valve",
+              "pump_delay": "Delay"
+            },
+            "data_description": {
+              "pump": "Switch or valve entity. It turns on a few seconds after a zone opens and turns off a few seconds before the last zone closes, so the pump never pushes against closed valves. It follows every opening: cycles, the card and valves opened by hand",
+              "pump_delay": "Seconds between the zone valve and the pump, when starting and when stopping"
+            }
+          }
         }
       },
       "formula": {
@@ -273,6 +302,7 @@
     },
     "error": {
       "formula_invalid": "The formula does not work: {error}",
+      "pump_is_zone_valve": "The pump or main valve can't be one of the zone valves.",
       "invalid_auth": "The API key was rejected ({error}). Check that it was copied whole, that it is still active and that the project can use the chosen model.",
       "cannot_connect": "Cannot reach the service: {error}",
       "ai_failed": "The test request failed: {error}",

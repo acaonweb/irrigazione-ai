@@ -25,6 +25,8 @@ START_MODES: Final = [START_MODE_SUNSET, START_MODE_SUNRISE, START_MODE_TIME]
 CONF_RUN_MODE: Final = "run_mode"
 CONF_SAFETY_MINUTES: Final = "safety_minutes"
 CONF_CLOSE_ON_STARTUP: Final = "close_on_startup"
+CONF_PUMP: Final = "pump"
+CONF_PUMP_DELAY: Final = "pump_delay"
 CONF_WEEKLY_DAY: Final = "weekly_day"
 CONF_TWICE_WEEKLY_DAYS: Final = "twice_weekly_days"
 CONF_NOTIFY: Final = "notify_services"
@@ -200,6 +202,8 @@ CLOSE_RETRY_DELAY: Final = 2.0
 BOUNCE_WINDOW: Final = 10
 # Attesa dopo l'avvio di HA prima di chiudere valvole rimaste aperte
 STARTUP_CLOSE_DELAY: Final = 30.0
+# Pompa o valvola principale: secondi tra valvola della zona e pompa
+DEFAULT_PUMP_DELAY: Final = 5
 
 # --- Analisi AI ---
 CONF_AI_PROVIDER: Final = "ai_provider"

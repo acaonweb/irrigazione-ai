@@ -15,6 +15,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
@@ -60,6 +61,8 @@ from .const import (
     CONF_MOISTURE,
     CONF_NOTIFY,
     CONF_PLANTS,
+    CONF_PUMP,
+    CONF_PUMP_DELAY,
     CONF_RAIN_FORECAST_HOURS,
     CONF_RAIN_SENSOR,
     CONF_RUN_MODE,
@@ -96,6 +99,7 @@ from .const import (
     DEFAULT_MIN_DURATION,
     DEFAULT_NAME,
     DEFAULT_OLLAMA_URL,
+    DEFAULT_PUMP_DELAY,
     DEFAULT_RAIN_FORECAST_HOURS,
     DEFAULT_RUN_MODE,
     DEFAULT_SAFETY_MINUTES,
@@ -222,6 +226,29 @@ def _schedule_schema(defaults: dict[str, Any], hass: HomeAssistant | None = None
                 CONF_CLOSE_ON_STARTUP,
                 default=defaults.get(CONF_CLOSE_ON_STARTUP, DEFAULT_CLOSE_ON_STARTUP),
             ): selector.BooleanSelector(),
+            # Pompa: sezione chiusa, chi non ce l'ha vede solo il titolo
+            vol.Optional(PUMP_SECTION): section(
+                vol.Schema(
+                    {
+                        vol.Optional(
+                            CONF_PUMP,
+                            description={"suggested_value": defaults.get(CONF_PUMP)},
+                        ): selector.EntitySelector(
+                            selector.EntitySelectorConfig(domain=["switch", "valve"])
+                        ),
+                        vol.Required(
+                            CONF_PUMP_DELAY,
+                            default=defaults.get(CONF_PUMP_DELAY, DEFAULT_PUMP_DELAY),
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=0, max=60, step=1, unit_of_measurement="s",
+                                mode=selector.NumberSelectorMode.BOX,
+                            )
+                        ),
+                    }
+                ),
+                {"collapsed": not defaults.get(CONF_PUMP)},
+            ),
             vol.Optional(
                 CONF_LIVE_DEVICES, default=defaults.get(CONF_LIVE_DEVICES, [])
             ): selector.SelectSelector(
@@ -572,8 +599,26 @@ def _validate_zone(
     return errors
 
 
-def _clean_schedule(user_input: dict[str, Any]) -> dict[str, Any]:
+PUMP_SECTION = "pump_settings"
+
+
+def _flat_pump(user_input: dict[str, Any]) -> dict[str, Any]:
+    """Porta i campi della sezione pompa al livello delle altre opzioni."""
     data = dict(user_input)
+    data.update(data.pop(PUMP_SECTION, None) or {})
+    return data
+
+
+def _pump_errors(user_input: dict[str, Any], valves: set[str]) -> dict[str, str]:
+    """La pompa non può essere la valvola di una zona."""
+    pump = _flat_pump(user_input).get(CONF_PUMP)
+    if pump and pump in valves:
+        return {"base": "pump_is_zone_valve"}
+    return {}
+
+
+def _clean_schedule(user_input: dict[str, Any]) -> dict[str, Any]:
+    data = _flat_pump(user_input)
     data[CONF_SUNSET_OFFSET] = int(data.get(CONF_SUNSET_OFFSET, DEFAULT_SUNSET_OFFSET))
     data.setdefault(CONF_START_MODE, DEFAULT_START_MODE)
     start_time = str(data.get(CONF_START_TIME) or DEFAULT_START_TIME)
@@ -581,6 +626,9 @@ def _clean_schedule(user_input: dict[str, Any]) -> dict[str, Any]:
         start_time += ":00"
     data[CONF_START_TIME] = start_time
     data[CONF_SAFETY_MINUTES] = int(data[CONF_SAFETY_MINUTES])
+    data[CONF_PUMP_DELAY] = int(data.get(CONF_PUMP_DELAY, DEFAULT_PUMP_DELAY))
+    if not data.get(CONF_PUMP):
+        data.pop(CONF_PUMP, None)  # campo svuotato = niente pompa
     data[CONF_NOTIFY] = [s.strip() for s in data.get(CONF_NOTIFY, []) if s.strip()]
     data[CONF_DRY_THRESHOLD] = int(data.get(CONF_DRY_THRESHOLD, DEFAULT_DRY_THRESHOLD))
     data[CONF_RAIN_FORECAST_HOURS] = int(
@@ -878,11 +926,18 @@ class IrrigazioneConfigFlow(_AiStepsMixin, ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Passo 3: programmazione."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._schedule = _clean_schedule(user_input)
-            return await self.async_step_formula()
+            errors = _pump_errors(user_input, {z[CONF_VALVE] for z in self._zones})
+            if not errors:
+                self._schedule = _clean_schedule(user_input)
+                return await self.async_step_formula()
         return self.async_show_form(
-            step_id="schedule", data_schema=_schedule_schema({}, self.hass)
+            step_id="schedule",
+            data_schema=self.add_suggested_values_to_schema(
+                _schedule_schema({}, self.hass), user_input or {}
+            ),
+            errors=errors,
         )
 
     async def async_step_formula(
@@ -977,12 +1032,16 @@ class IrrigazioneOptionsFlow(_AiStepsMixin, OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Sensori e programmazione."""
+        errors: dict[str, str] = {}
         if user_input is not None:
-            self._options = _clean_schedule(user_input)
-            return await self.async_step_formula()
-        current = dict(self.config_entry.options)
+            valves = {z.get(CONF_VALVE) for z in self._zones()}
+            errors = _pump_errors(user_input, valves)
+            if not errors:
+                self._options = _clean_schedule(user_input)
+                return await self.async_step_formula()
+        current = {**self.config_entry.options, **_flat_pump(user_input or {})}
         schema = _system_schema(current).extend(_schedule_schema(current, self.hass).schema)
-        return self.async_show_form(step_id="init", data_schema=schema)
+        return self.async_show_form(step_id="init", data_schema=schema, errors=errors)
 
     async def async_step_formula(
         self, user_input: dict[str, Any] | None = None

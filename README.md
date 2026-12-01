@@ -127,11 +127,15 @@ A **calendar** records:
 
 The *Water today / this month / total* sensors, for the system and for each zone, can be added to the **Energy dashboard**.
 
+### 🔌 Pump or main valve, if you have one
+If your water comes from a pump (well, tank, booster) or goes through a main valve, the integration turns it on and off together with the zones, in the right order: valve first, then pump; at the end pump first, then valve. It's an optional section of the wizard: if you don't have a pump, nothing changes.
+
 ### 🛡️ Built not to flood anything
 - **Rain block** tied to the weather or, better, to **your own rain sensor**, plus **rain expected**, **frost** and **strong wind**.
 - **Safety close** for valves opened by hand.
 - **Automatic closing** of valves left open if Home Assistant restarts mid-cycle.
 - **Three closing attempts** per valve, with an alert if it won't close.
+- With a **pump**, never a pump running with every valve closed: it turns on after the valve and off before it.
 - If the AI doesn't answer, you choose whether to water with the formula, turn the AI off or skip the cycle. Either way you get a notification.
 
 ### 🎛️ Four ready-to-use cards
@@ -196,6 +200,7 @@ This section calmly explains everything the wizard asks you. If it's your first 
 | Your own **rain sensor** (rain gauge, rain detector, weather station) | No | More reliable than the weather for the rain block: see step 3b |
 | A **wind sensor** (`sensor.…` in km/h, m/s, mph or knots) | No | Only if your weather entity has no wind, or you have a weather station: see step 3b |
 | A **flow sensor** or water meter per zone | No | For measured liters and leak alerts: see step 8c |
+| A **pump** or a **main valve** (`switch.…` or `valve.…`) | No | Only if your water comes from a well, tank or booster, or goes through a main valve: see step 8d |
 | The **Home Assistant (Companion) app** on your phone | Only for Live Activities and phone notifications | App Store or Google Play, signed in to your Home Assistant |
 | **Remote access** to Home Assistant | Only for Live Activities | Home Assistant Cloud (Nabu Casa) or your own external HTTPS URL, also entered in the app |
 
@@ -470,6 +475,21 @@ An opening with an alert doesn't change the calibrated flow rate: a fault isn't 
 - **When it isn't used:** with the manual timer or with a duration given to `irrigazione_ai.start`, the minutes you chose apply.
 - **On the card** the zone shows the dose (`🎯 14 L · ~20 min`) and, while watering, the progress (`💧 9 / 14 L`) with the end time preceded by `~`. The Live Activity shows the liters and the estimated end time too.
 
+### 8d. Pump or main valve
+
+Only if your zones get their water from a **pump** (well, tank, booster) or through a **main valve** that must open before the others. If you don't have one, skip this step: without a pump nothing changes.
+
+You set it in *Settings → Devices & services → Irrigazione AI → Configure*, in the **Pump or main valve (optional)** section at the bottom of the *Scheduling* step: it stays collapsed until you open it. It asks for the entity (`switch.…` or `valve.…`, not one of the zone valves) and a **delay** in seconds (5 by default).
+
+What it does:
+
+- **It follows the zones.** The pump is on whenever at least one zone is open, whatever the reason: scheduled cycle, start from the card, tap on a zone, a valve opened by hand or by another automation. When the last zone closes, the pump turns off.
+- **Safe order.** When starting, the zone valve opens first and the pump turns on after the delay. At the end the pump turns off first and the last valve closes after the delay. This way the pump never pushes against closed valves, which is harmful for many pumps. With a plain main valve the order makes no difference.
+- **Zones in sequence.** The next zone opens just before the previous one closes, so the pump stays on for the whole cycle instead of stopping and restarting at every zone.
+- **Stop, errors and restarts.** Stopping the cycle, or on an error, the pump turns off first and then the valves close. With *Close valves on startup* on, a pump left on with no zone open after a restart is turned off. Turning it off uses the same three attempts as the valves, with an alert if it won't turn off.
+
+If you turn the pump on yourself, by hand, with the zones closed, the integration leaves it alone: it only turns it off when the last zone closes.
+
 ### 9. Using the integration in your automations
 
 Everything you see on the card is an entity or an action, so you can use it in automations. Some examples:
@@ -549,7 +569,7 @@ When you're ready: **turn off** (don't delete) your automations, re-enable the t
 | --- | --- |
 | 1. System | Name; weather entity, outdoor temperature and humidity sensors, rain sensor, wind sensor: all optional (without weather or rain sensor the rain block stays inactive) |
 | 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor and water by liters, optional own formula |
-| 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target |
+| 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target; in an optional, collapsed section, pump or main valve with its delay |
 | 4. Formula | Jinja editor with a per-zone minutes preview |
 | 5. AI analysis | None, AI Task, OpenAI, Anthropic, Gemini or Ollama; behavior when the AI doesn't answer; notes for the AI (plants, pots, climate); prompt editor |
 
