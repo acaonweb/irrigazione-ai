@@ -132,6 +132,19 @@ def min_temperature(
     return min(values) if values else None
 
 
+def max_temperature(
+    current: float | None, forecast: list[dict[str, Any]] | None, hours: int, now: datetime
+) -> float | None:
+    """Temperatura più alta fra quella attuale e le prossime ore."""
+    values = [current] if current is not None else []
+    for item in _window(forecast, hours, now):
+        try:
+            values.append(float(item["temperature"]))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return max(values) if values else None
+
+
 async def async_hourly_forecast(
     hass: HomeAssistant, weather_entity: str | None
 ) -> list[dict[str, Any]] | None:

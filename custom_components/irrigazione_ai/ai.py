@@ -195,7 +195,7 @@ Data fields:
 - raining_now: whether it is raining right now (from the owner's rain sensor when there is one, otherwise from the weather).
 - rain_last_hours: hours and percentage of time it rained in the recent hours, and whether it rained at all (source: rain_sensor or weather).
 - forecast_next_hours: hourly forecast (condition, temperature, precipitation in mm and its probability).
-- zones: for each zone, plants (what grows there, written by the owner; null if not given), soil_moisture_percent (0-100%), soil_volume_liters (liters of substrate to water), exposure (north/south/east/west: affects evaporation and sun), flow_rate_liters_per_minute, min_minutes/max_minutes and formula_minutes (the duration of the classic formula, for reference).
+- zones: for each zone, plants (what grows there, written by the owner; null if not given), soil_moisture_percent (0-100%), soil_volume_liters (liters of substrate to water), exposure (north/south/east/west: affects evaporation and sun), flow_rate_liters_per_minute, min_minutes/max_minutes, formula_minutes (the duration of the classic formula, for reference), watered_last_24h_liters (water already given to the zone in the last 24 hours, by cycles and by hand) and hours_since_last_watering (null if not watered in the last 24 hours).
 
 Data (JSON):
 {{ data_json }}
@@ -212,6 +212,7 @@ Rules:
 - Size the water on the plants of each zone: drought-tolerant plants (succulents, cacti, rosemary, lavender, olive, Mediterranean herbs) need much less water and tolerate drier soil; leafy and flowering plants, vegetables, citrus in pots and young plants need more. Consider the season too. If plants is null, ignore it.
 - South exposure increases evaporation, north exposure reduces it.
 - Higher temperatures increase the water need.
+- If a zone was already watered in the last hours (for example by an earlier cycle today), subtract that water from its need: a second cycle on the same day usually needs less, or nothing if the soil is still moist.
 - Do not invent missing data: if something is missing or unclear, make a prudent estimate.
 {%- if notes %}
 - Notes from the owner: {{ notes }}

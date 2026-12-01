@@ -108,6 +108,22 @@
           "learn_target": "Soil moisture a zone with self-learning should reach after watering"
         },
         "sections": {
+          "second_start": {
+            "name": "Second start (optional)",
+            "description": "For hot periods: a second cycle on the same day, for example at sunrise if the first one is at sunset. Each start is a full cycle for the zones due that day; the formula and the AI recalculate everything with fresh data",
+            "data": {
+              "start2_mode": "Second start",
+              "start2_time": "Fixed time",
+              "start2_offset": "Offset in minutes",
+              "start2_min_temp": "Only when it's hot: above"
+            },
+            "data_description": {
+              "start2_mode": "Off, at sunrise, at sunset or at a fixed time",
+              "start2_time": "Used only with 'Fixed time'",
+              "start2_offset": "Only for sunrise and sunset: minutes after the event; negative = before",
+              "start2_min_temp": "The second start runs only if the highest temperature expected in the next 12 hours reaches this value. Leave empty to always run it. Without temperature data it always runs"
+            }
+          },
           "pump_settings": {
             "name": "Pump or main valve (optional)",
             "description": "Only if your system has a pump (well, tank, booster) or a main valve to open before the zones. Leave empty if you don't have one",
@@ -238,6 +254,22 @@
           "learn_target": "Soil moisture a zone with self-learning should reach after watering"
         },
         "sections": {
+          "second_start": {
+            "name": "Second start (optional)",
+            "description": "For hot periods: a second cycle on the same day, for example at sunrise if the first one is at sunset. Each start is a full cycle for the zones due that day; the formula and the AI recalculate everything with fresh data",
+            "data": {
+              "start2_mode": "Second start",
+              "start2_time": "Fixed time",
+              "start2_offset": "Offset in minutes",
+              "start2_min_temp": "Only when it's hot: above"
+            },
+            "data_description": {
+              "start2_mode": "Off, at sunrise, at sunset or at a fixed time",
+              "start2_time": "Used only with 'Fixed time'",
+              "start2_offset": "Only for sunrise and sunset: minutes after the event; negative = before",
+              "start2_min_temp": "The second start runs only if the highest temperature expected in the next 12 hours reaches this value. Leave empty to always run it. Without temperature data it always runs"
+            }
+          },
           "pump_settings": {
             "name": "Pump or main valve (optional)",
             "description": "Only if your system has a pump (well, tank, booster) or a main valve to open before the zones. Leave empty if you don't have one",
@@ -453,6 +485,14 @@
       "options": {
         "sunset": "Sunset",
         "sunrise": "Sunrise",
+        "time": "Fixed time"
+      }
+    },
+    "start2_mode": {
+      "options": {
+        "off": "Off",
+        "sunrise": "At sunrise",
+        "sunset": "At sunset",
         "time": "Fixed time"
       }
     },

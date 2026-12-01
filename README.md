@@ -67,6 +67,8 @@ For each zone you choose when to water, also straight from the card:
 
 At the scheduled time only the zones due that day start. *Start now* waters every zone except those that are off. Changing the days does not reload the integration and does not interrupt a running cycle.
 
+In summer you can add a **second start** on the same day, for example at sunrise as well as at sunset, even **only when it's hot** (expected high above a threshold of your choice). It's optional: if you don't turn it on, there's just one start time.
+
 ### 🧪 You write the formula
 The duration is computed by a **Jinja template** in the same editor Home Assistant uses. You have moisture, temperature, weather, flow rate, volume, exposure and any `states('sensor.xxx')` at hand. Before saving you see a **preview of how many minutes each zone would get** with the current values. Just want a fixed timer? `{{ 20 }}` and you're done.
 
@@ -232,6 +234,13 @@ This section calmly explains everything the wizard asks you. If it's your first 
 - **fixed time**, for example 21:00. The offset doesn't count in this case.
 
 Watering in the evening or at dawn reduces evaporation: it's the best choice in summer.
+
+**Second start (optional).** In *Scheduling* there's a **Second start (optional)** section, collapsed while it's off. Open it to pick a second start on the same day: at sunrise, at sunset (with its own offset) or at a fixed time. The typical summer combination is sunset + sunrise.
+
+- **Each start is a full cycle** for the zones due that day. The formula and the AI recalculate everything with fresh data: if in the morning the soil is still moist from the evening watering, the dose comes out lower by itself. The AI also receives how much water each zone already got in the last 24 hours. Only a fixed formula like `{{ 20 }}` really gives twice the water.
+- **Only when it's hot: above.** Optional: the second start runs only if the highest temperature expected in the next 12 hours (or the current one) reaches the threshold, for example 28 °C. So in spring it waters once a day and in high summer twice, without touching anything. Without temperature data it always runs. A second start skipped because it's cool doesn't go in the calendar and sends no notifications.
+- The same weather blocks as the main start apply. If the first start's cycle is still running at the time of the second, the second doesn't start.
+- *Next watering* shows the nearer of the two.
 
 **The days** are chosen per zone, in the zone form or from the card (📅 Schedule section):
 
@@ -569,7 +578,7 @@ When you're ready: **turn off** (don't delete) your automations, re-enable the t
 | --- | --- |
 | 1. System | Name; weather entity, outdoor temperature and humidity sensors, rain sensor, wind sensor: all optional (without weather or rain sensor the rain block stays inactive) |
 | 2. Zones | One or more zones: valve, soil sensor, flow rate, minimum and maximum duration, coefficient, volume, exposure, plants, when to water it (off, every other day, chosen days, every day), self-learning, optional flow sensor and water by liters, optional own formula |
-| 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target; in an optional, collapsed section, pump or main valve with its delay |
+| 3. Scheduling | Time and date format; start based on sunset, sunrise (with an offset in minutes, negative too) or a fixed time; in an optional, collapsed section, a second start with the "only when it's hot" threshold; zones in parallel or in sequence; safety close; close on startup; Live Activity devices; page to open; other notifications (for example Pushover); dry soil alarm threshold; rain expected, frost and wind thresholds; self-learning target; in an optional, collapsed section, pump or main valve with its delay |
 | 4. Formula | Jinja editor with a per-zone minutes preview |
 | 5. AI analysis | None, AI Task, OpenAI, Anthropic, Gemini or Ollama; behavior when the AI doesn't answer; notes for the AI (plants, pots, climate); prompt editor |
 
@@ -711,7 +720,7 @@ The result always stays between minimum and maximum duration. If a custom formul
 - current weather, wind included;
 - whether it's raining now, and hours and percentage of rain over the last 12 hours (from the rain sensor if there is one, otherwise from the weather);
 - hourly forecast for the next 12 hours;
-- for each zone: plants, soil moisture, volume, exposure, flow rate, limits and formula minutes;
+- for each zone: plants, soil moisture, volume, exposure, flow rate, limits, formula minutes and water already given in the last 24 hours;
 - your notes.
 
 **The rules it follows:**

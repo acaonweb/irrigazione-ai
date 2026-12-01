@@ -68,6 +68,10 @@ from .const import (
     CONF_RUN_MODE,
     CONF_SAFETY_MINUTES,
     CONF_SOIL_VOLUME,
+    CONF_START2_MIN_TEMP,
+    CONF_START2_MODE,
+    CONF_START2_OFFSET,
+    CONF_START2_TIME,
     CONF_START_MODE,
     CONF_START_TIME,
     CONF_SUNSET_OFFSET,
@@ -105,6 +109,7 @@ from .const import (
     DEFAULT_SAFETY_MINUTES,
     DEFAULT_SCHEDULE,
     DEFAULT_SOIL_VOLUME,
+    DEFAULT_START2_TIME,
     DEFAULT_START_MODE,
     DEFAULT_START_TIME,
     DEFAULT_SUNSET_OFFSET,
@@ -119,6 +124,8 @@ from .const import (
     SCHEDULE_DAYS,
     SCHEDULE_OFF,
     SCHEDULES,
+    START2_MODES,
+    START2_OFF,
     START_MODES,
     SUBENTRY_ZONE,
     TIME_FORMATS,
@@ -226,6 +233,48 @@ def _schedule_schema(defaults: dict[str, Any], hass: HomeAssistant | None = None
                 CONF_CLOSE_ON_STARTUP,
                 default=defaults.get(CONF_CLOSE_ON_STARTUP, DEFAULT_CLOSE_ON_STARTUP),
             ): selector.BooleanSelector(),
+            # Seconda partenza: sezione chiusa finché è spenta
+            vol.Optional(START2_SECTION): section(
+                vol.Schema(
+                    {
+                        vol.Required(
+                            CONF_START2_MODE,
+                            default=defaults.get(CONF_START2_MODE, START2_OFF),
+                        ): selector.SelectSelector(
+                            selector.SelectSelectorConfig(
+                                options=START2_MODES,
+                                translation_key="start2_mode",
+                                mode=selector.SelectSelectorMode.LIST,
+                            )
+                        ),
+                        vol.Required(
+                            CONF_START2_TIME,
+                            default=defaults.get(CONF_START2_TIME, DEFAULT_START2_TIME),
+                        ): selector.TimeSelector(),
+                        vol.Required(
+                            CONF_START2_OFFSET,
+                            default=defaults.get(CONF_START2_OFFSET, 0),
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=-180, max=240, step=1, unit_of_measurement="min",
+                                mode=selector.NumberSelectorMode.BOX,
+                            )
+                        ),
+                        vol.Optional(
+                            CONF_START2_MIN_TEMP,
+                            description={
+                                "suggested_value": defaults.get(CONF_START2_MIN_TEMP)
+                            },
+                        ): selector.NumberSelector(
+                            selector.NumberSelectorConfig(
+                                min=-10, max=50, step=0.5, unit_of_measurement="°C",
+                                mode=selector.NumberSelectorMode.BOX,
+                            )
+                        ),
+                    }
+                ),
+                {"collapsed": defaults.get(CONF_START2_MODE, START2_OFF) == START2_OFF},
+            ),
             # Pompa: sezione chiusa, chi non ce l'ha vede solo il titolo
             vol.Optional(PUMP_SECTION): section(
                 vol.Schema(
@@ -600,12 +649,14 @@ def _validate_zone(
 
 
 PUMP_SECTION = "pump_settings"
+START2_SECTION = "second_start"
 
 
 def _flat_pump(user_input: dict[str, Any]) -> dict[str, Any]:
-    """Porta i campi della sezione pompa al livello delle altre opzioni."""
+    """Porta i campi delle sezioni (pompa, seconda partenza) al livello delle altre opzioni."""
     data = dict(user_input)
-    data.update(data.pop(PUMP_SECTION, None) or {})
+    for key in (START2_SECTION, PUMP_SECTION):
+        data.update(data.pop(key, None) or {})
     return data
 
 
@@ -626,6 +677,15 @@ def _clean_schedule(user_input: dict[str, Any]) -> dict[str, Any]:
         start_time += ":00"
     data[CONF_START_TIME] = start_time
     data[CONF_SAFETY_MINUTES] = int(data[CONF_SAFETY_MINUTES])
+    data[CONF_START2_MODE] = data.get(CONF_START2_MODE) or START2_OFF
+    start2 = str(data.get(CONF_START2_TIME) or DEFAULT_START2_TIME)
+    if start2.count(":") == 1:
+        start2 += ":00"
+    data[CONF_START2_TIME] = start2
+    data[CONF_START2_OFFSET] = int(data.get(CONF_START2_OFFSET) or 0)
+    # Campo vuoto = la seconda partenza vale sempre (si salva None)
+    hot = data.get(CONF_START2_MIN_TEMP)
+    data[CONF_START2_MIN_TEMP] = None if hot in (None, "") else float(hot)
     data[CONF_PUMP_DELAY] = int(data.get(CONF_PUMP_DELAY, DEFAULT_PUMP_DELAY))
     if not data.get(CONF_PUMP):
         data.pop(CONF_PUMP, None)  # campo svuotato = niente pompa

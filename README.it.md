@@ -65,6 +65,8 @@ Per ogni zona scegli quando irrigare, anche direttamente dalla card:
 
 All'orario programmato partono solo le zone in programma quel giorno. *Avvia ora* irriga tutte le zone tranne quelle spente. Cambiare i giorni non ricarica l'integrazione e non interrompe un ciclo in corso.
 
+D'estate puoi aggiungere una **seconda partenza** nello stesso giorno, per esempio all'alba oltre che al tramonto, anche **solo quando fa caldo** (massima prevista sopra una soglia a tua scelta). È facoltativa: se non la accendi, l'orario resta uno solo.
+
 ### 🧪 La formula la scrivi tu
 La durata si calcola con un **template Jinja** nello stesso editor di Home Assistant. Hai a disposizione umidità, temperatura, meteo, portata, volume, esposizione e qualsiasi `states('sensor.xxx')`. Prima di salvare vedi **in anteprima quanti minuti darebbe a ogni zona** con i valori di adesso. Vuoi solo un timer fisso? `{{ 20 }}` e hai finito.
 
@@ -230,6 +232,13 @@ Questa sezione spiega con calma tutto quello che il wizard ti chiede. Se è la p
 - **orario fisso**, per esempio 21:00. Lo scostamento in questo caso non conta.
 
 Irrigare la sera o all'alba riduce l'evaporazione: è la scelta migliore d'estate.
+
+**Seconda partenza (facoltativa).** In *Programmazione* c'è la sezione **Seconda partenza (facoltativa)**, chiusa finché è spenta. Aprendola scegli una seconda partenza nello stesso giorno: all'alba, al tramonto (con il suo scostamento) o a un orario fisso. La combinazione tipica d'estate è tramonto + alba.
+
+- **Ogni partenza è un ciclo completo** per le zone in programma quel giorno. Formula e AI ricalcolano tutto con i dati del momento: se al mattino il terriccio è ancora umido per l'irrigazione della sera, la dose viene più bassa da sola. L'AI riceve anche quanta acqua ha già avuto ogni zona nelle ultime 24 ore. Solo una formula fissa come `{{ 20 }}` dà davvero il doppio dell'acqua.
+- **Solo se fa caldo: sopra.** Facoltativo: la seconda partenza si fa solo se la temperatura massima prevista nelle prossime 12 ore (o quella attuale) arriva alla soglia, per esempio 28 °C. Così in primavera irriga una volta al giorno e in piena estate due, senza toccare niente. Senza dati di temperatura si fa sempre. Una seconda partenza saltata per il fresco non finisce nel calendario e non manda notifiche.
+- Valgono gli stessi blocchi meteo della partenza principale. Se all'orario della seconda è ancora in corso il ciclo della prima, la seconda non parte.
+- La *Prossima irrigazione* mostra la più vicina delle due.
 
 **I giorni** si scelgono per ogni zona, nel form della zona o dalla card (sezione 📅 Programmazione):
 
@@ -568,7 +577,7 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | --- | --- |
 | 1. Impianto | Nome; entità meteo, sensori di temperatura e umidità esterna, sensore pioggia, sensore vento: tutti facoltativi (senza meteo né sensore pioggia il blocco pioggia resta inattivo) |
 | 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata e dose a litri facoltativi, formula propria facoltativa |
-| 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso, zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento; in una sezione facoltativa, chiusa, pompa o valvola principale con il suo ritardo |
+| 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso; in una sezione facoltativa, chiusa, una seconda partenza con la soglia "solo se fa caldo"; zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento; in una sezione facoltativa, chiusa, pompa o valvola principale con il suo ritardo |
 | 4. Formula | Editor Jinja con anteprima dei minuti per zona |
 | 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |
 
@@ -710,7 +719,7 @@ Il risultato resta sempre tra durata minima e massima. Se una formula personaliz
 - meteo attuale, vento compreso;
 - se piove adesso, e ore e percentuale di pioggia nelle ultime 12 ore (dal sensore pioggia se c'è, altrimenti dal meteo);
 - previsioni orarie delle prossime 12 ore;
-- per ogni zona: piante, umidità del terriccio, volume, esposizione, portata, limiti e minuti della formula;
+- per ogni zona: piante, umidità del terriccio, volume, esposizione, portata, limiti, minuti della formula e acqua già data nelle ultime 24 ore;
 - le tue note.
 
 **Le regole che segue:**

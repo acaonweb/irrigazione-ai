@@ -108,6 +108,22 @@
           "learn_target": "Umidità del terriccio che una zona con autoapprendimento dovrebbe raggiungere dopo l'irrigazione"
         },
         "sections": {
+          "second_start": {
+            "name": "Seconda partenza (facoltativa)",
+            "description": "Per i periodi caldi: un secondo ciclo nello stesso giorno, per esempio all'alba se il primo è al tramonto. Ogni partenza è un ciclo completo per le zone in programma quel giorno; formula e AI ricalcolano tutto con i dati del momento",
+            "data": {
+              "start2_mode": "Seconda partenza",
+              "start2_time": "Orario fisso",
+              "start2_offset": "Scostamento in minuti",
+              "start2_min_temp": "Solo se fa caldo: sopra"
+            },
+            "data_description": {
+              "start2_mode": "Spenta, all'alba, al tramonto o a un orario fisso",
+              "start2_time": "Usato solo con 'Orario fisso'",
+              "start2_offset": "Solo per alba e tramonto: minuti dopo l'evento; negativo = prima",
+              "start2_min_temp": "La seconda partenza si fa solo se la temperatura massima prevista nelle prossime 12 ore arriva a questo valore. Lascia vuoto per farla sempre. Senza dati di temperatura si fa sempre"
+            }
+          },
           "pump_settings": {
             "name": "Pompa o valvola principale (facoltativa)",
             "description": "Solo se il tuo impianto ha una pompa (pozzo, cisterna, autoclave) o una valvola generale da aprire prima delle zone. Lascia vuoto se non ce l'hai",
@@ -238,6 +254,22 @@
           "learn_target": "Umidità del terriccio che una zona con autoapprendimento dovrebbe raggiungere dopo l'irrigazione"
         },
         "sections": {
+          "second_start": {
+            "name": "Seconda partenza (facoltativa)",
+            "description": "Per i periodi caldi: un secondo ciclo nello stesso giorno, per esempio all'alba se il primo è al tramonto. Ogni partenza è un ciclo completo per le zone in programma quel giorno; formula e AI ricalcolano tutto con i dati del momento",
+            "data": {
+              "start2_mode": "Seconda partenza",
+              "start2_time": "Orario fisso",
+              "start2_offset": "Scostamento in minuti",
+              "start2_min_temp": "Solo se fa caldo: sopra"
+            },
+            "data_description": {
+              "start2_mode": "Spenta, all'alba, al tramonto o a un orario fisso",
+              "start2_time": "Usato solo con 'Orario fisso'",
+              "start2_offset": "Solo per alba e tramonto: minuti dopo l'evento; negativo = prima",
+              "start2_min_temp": "La seconda partenza si fa solo se la temperatura massima prevista nelle prossime 12 ore arriva a questo valore. Lascia vuoto per farla sempre. Senza dati di temperatura si fa sempre"
+            }
+          },
           "pump_settings": {
             "name": "Pompa o valvola principale (facoltativa)",
             "description": "Solo se il tuo impianto ha una pompa (pozzo, cisterna, autoclave) o una valvola generale da aprire prima delle zone. Lascia vuoto se non ce l'hai",
@@ -453,6 +485,14 @@
       "options": {
         "sunset": "Tramonto",
         "sunrise": "Alba",
+        "time": "Orario fisso"
+      }
+    },
+    "start2_mode": {
+      "options": {
+        "off": "Spenta",
+        "sunrise": "All'alba",
+        "sunset": "Al tramonto",
         "time": "Orario fisso"
       }
     },

@@ -22,6 +22,16 @@ START_MODE_SUNRISE: Final = "sunrise"
 START_MODE_SUNSET: Final = "sunset"
 START_MODE_TIME: Final = "time"
 START_MODES: Final = [START_MODE_SUNSET, START_MODE_SUNRISE, START_MODE_TIME]
+# Seconda partenza facoltativa (spenta di default)
+CONF_START2_MODE: Final = "start2_mode"
+CONF_START2_TIME: Final = "start2_time"
+CONF_START2_OFFSET: Final = "start2_offset"
+CONF_START2_MIN_TEMP: Final = "start2_min_temp"
+START2_OFF: Final = "off"
+START2_MODES: Final = [START2_OFF, START_MODE_SUNRISE, START_MODE_SUNSET, START_MODE_TIME]
+DEFAULT_START2_TIME: Final = "07:00:00"
+# "Solo se fa caldo": massima prevista nelle prossime ore
+START2_HOT_HOURS: Final = 12
 CONF_RUN_MODE: Final = "run_mode"
 CONF_SAFETY_MINUTES: Final = "safety_minutes"
 CONF_CLOSE_ON_STARTUP: Final = "close_on_startup"

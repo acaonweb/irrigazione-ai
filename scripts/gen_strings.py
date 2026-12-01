@@ -123,6 +123,14 @@ T = {
   "err_minmax": "The minimum duration is greater than the maximum.",
   "err_liters": "Water by liters needs a flow sensor on the zone.",
   "err_pump": "The pump or main valve can't be one of the zone valves.",
+  "start2_section": ("Second start (optional)", "For hot periods: a second cycle on the same day, for example at sunrise if the first one is at sunset. Each start is a full cycle for the zones due that day; the formula and the AI recalculate everything with fresh data"),
+  "start2_fields": {
+   "start2_mode": ("Second start", "Off, at sunrise, at sunset or at a fixed time"),
+   "start2_time": ("Fixed time", "Used only with 'Fixed time'"),
+   "start2_offset": ("Offset in minutes", "Only for sunrise and sunset: minutes after the event; negative = before"),
+   "start2_min_temp": ("Only when it's hot: above", "The second start runs only if the highest temperature expected in the next 12 hours reaches this value. Leave empty to always run it. Without temperature data it always runs"),
+  },
+  "start2_modes": {"off": "Off", "sunrise": "At sunrise", "sunset": "At sunset", "time": "Fixed time"},
   "pump_section": ("Pump or main valve (optional)", "Only if your system has a pump (well, tank, booster) or a main valve to open before the zones. Leave empty if you don't have one"),
   "pump_fields": {
    "pump": ("Pump or main valve", "Switch or valve entity. It turns on a few seconds after a zone opens and turns off a few seconds before the last zone closes, so the pump never pushes against closed valves. It follows every opening: cycles, the card and valves opened by hand"),
@@ -216,6 +224,14 @@ T = {
   "err_minmax": "La durata minima è maggiore della massima.",
   "err_liters": "La dose a litri richiede un sensore di portata sulla zona.",
   "err_pump": "La pompa o valvola principale non può essere una delle valvole delle zone.",
+  "start2_section": ("Seconda partenza (facoltativa)", "Per i periodi caldi: un secondo ciclo nello stesso giorno, per esempio all'alba se il primo è al tramonto. Ogni partenza è un ciclo completo per le zone in programma quel giorno; formula e AI ricalcolano tutto con i dati del momento"),
+  "start2_fields": {
+   "start2_mode": ("Seconda partenza", "Spenta, all'alba, al tramonto o a un orario fisso"),
+   "start2_time": ("Orario fisso", "Usato solo con 'Orario fisso'"),
+   "start2_offset": ("Scostamento in minuti", "Solo per alba e tramonto: minuti dopo l'evento; negativo = prima"),
+   "start2_min_temp": ("Solo se fa caldo: sopra", "La seconda partenza si fa solo se la temperatura massima prevista nelle prossime 12 ore arriva a questo valore. Lascia vuoto per farla sempre. Senza dati di temperatura si fa sempre"),
+  },
+  "start2_modes": {"off": "Spenta", "sunrise": "All'alba", "sunset": "Al tramonto", "time": "Orario fisso"},
   "pump_section": ("Pompa o valvola principale (facoltativa)", "Solo se il tuo impianto ha una pompa (pozzo, cisterna, autoclave) o una valvola generale da aprire prima delle zone. Lascia vuoto se non ce l'hai"),
   "pump_fields": {
    "pump": ("Pompa o valvola principale", "Entità switch o valve. Si accende qualche secondo dopo l'apertura di una zona e si spegne qualche secondo prima della chiusura dell'ultima, così la pompa non spinge mai contro valvole chiuse. Segue ogni apertura: cicli, card e valvole aperte a mano"),
@@ -321,7 +337,10 @@ def build(lang):
         "ai_details": {"title": t["aid_title"], "description": t["aid_desc"],
                        "data": t["aid_fields"], "data_description": t["aid_fields_desc"]},
     }
-    pump_sections = {"pump_settings": {"name": t["pump_section"][0], "description": t["pump_section"][1],
+    pump_sections = {"second_start": {"name": t["start2_section"][0], "description": t["start2_section"][1],
+                     "data": {k: v[0] for k, v in t["start2_fields"].items()},
+                     "data_description": {k: v[1] for k, v in t["start2_fields"].items()}},
+                     "pump_settings": {"name": t["pump_section"][0], "description": t["pump_section"][1],
                      "data": {k: v[0] for k, v in t["pump_fields"].items()},
                      "data_description": {k: v[1] for k, v in t["pump_fields"].items()}}}
     ai_errors = {"invalid_auth": t["err_auth"], "cannot_connect": t["err_conn"], "ai_failed": t["err_ai"], "prompt_invalid": t["err_prompt"]}
@@ -362,6 +381,7 @@ def build(lang):
       "date_format": {"options": t["date_format"]},
       "run_mode": {"options": t["run_mode"]},
       "start_mode": {"options": t["start_mode"]},
+      "start2_mode": {"options": t["start2_modes"]},
       "exposure": {"options": t["exposure"]},
       "ai_provider": {"options": t["providers"]},
       "ai_on_error": {"options": t["on_error"]},

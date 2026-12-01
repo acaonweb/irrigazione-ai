@@ -8,6 +8,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
+from functools import partial
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -87,6 +88,10 @@ from .const import (
     CONF_RUN_MODE,
     CONF_SAFETY_MINUTES,
     CONF_SOIL_VOLUME,
+    CONF_START2_MIN_TEMP,
+    CONF_START2_MODE,
+    CONF_START2_OFFSET,
+    CONF_START2_TIME,
     CONF_START_MODE,
     CONF_START_TIME,
     CONF_SUNSET_OFFSET,
@@ -119,6 +124,7 @@ from .const import (
     DEFAULT_SAFETY_MINUTES,
     DEFAULT_SCHEDULE,
     DEFAULT_SOIL_VOLUME,
+    DEFAULT_START2_TIME,
     DEFAULT_START_MODE,
     DEFAULT_START_TIME,
     DEFAULT_SUNSET_OFFSET,
@@ -151,6 +157,8 @@ from .const import (
     SCHEDULES,
     SOURCE_SCHEDULE,
     SOURCE_SERVICE,
+    START2_HOT_HOURS,
+    START2_OFF,
     START_MODE_SUNRISE,
     START_MODE_TIME,
     STARTUP_CLOSE_DELAY,
@@ -163,13 +171,14 @@ from .const import (
 )
 from .flow import FlowMeter
 from .formula import FormulaError, render_formula
-from .history import IrrigationHistory
+from .history import KIND_BLOCK, IrrigationHistory
 from .learning import LearningStore, apply_factor
 from .live import LiveActivity
 from .messages import language, liters_text, tr
 from .weather_guard import (
     Block,
     async_hourly_forecast,
+    max_temperature,
     min_temperature,
     rain_expected,
     wind_from_state,
@@ -428,7 +437,7 @@ class IrrigationController:
                 self.hass, self._handle_midnight, hour=0, minute=0, second=5
             )
         )
-        self._unsubs.append(self._track_start())
+        self._unsubs.extend(self._track_starts())
         self._setup_dry_alarm()
         valves = [zone.valve for zone in self.zones.values()]
         if valves:
@@ -1078,22 +1087,50 @@ class IrrigationController:
         parsed = dt_util.parse_time(raw) or dt_util.parse_time(DEFAULT_START_TIME)
         return parsed.hour, parsed.minute
 
-    def _track_start(self) -> Callable[[], None]:
-        """Registra il trigger dell'avvio programmato."""
-        mode = self.start_mode
-        if mode == START_MODE_TIME:
-            hour, minute = self._start_time()
-            return async_track_time_change(
-                self.hass, self._handle_start, hour=hour, minute=minute, second=0
-            )
-        track = async_track_sunrise if mode == START_MODE_SUNRISE else async_track_sunset
-        return track(self.hass, self._handle_start, self._start_offset())
+    def _start_spec(self, index: int) -> tuple[str, tuple[int, int], timedelta] | None:
+        """Riferimento, orario fisso e scostamento della partenza `index` (0 o 1)."""
+        if index == 0:
+            return self.start_mode, self._start_time(), self._start_offset()
+        mode = str(self.config.get(CONF_START2_MODE) or START2_OFF)
+        if mode == START2_OFF:
+            return None
+        raw = str(self.config.get(CONF_START2_TIME) or DEFAULT_START2_TIME)
+        parsed = dt_util.parse_time(raw) or dt_util.parse_time(DEFAULT_START2_TIME)
+        try:
+            offset = int(self.config.get(CONF_START2_OFFSET) or 0)
+        except (TypeError, ValueError):
+            offset = 0
+        return mode, (parsed.hour, parsed.minute), timedelta(minutes=offset)
 
-    def start_on(self, day: Any) -> datetime | None:
+    @property
+    def start_indexes(self) -> list[int]:
+        """Partenze attive: la principale e, se accesa, la seconda."""
+        return [i for i in (0, 1) if self._start_spec(i) is not None]
+
+    def _track_starts(self) -> list[Callable[[], None]]:
+        """Registra i trigger delle partenze programmate."""
+        unsubs = []
+        for index in self.start_indexes:
+            mode, (hour, minute), offset = self._start_spec(index)  # type: ignore[misc]
+            action = partial(self._handle_start, index)
+            if mode == START_MODE_TIME:
+                unsubs.append(
+                    async_track_time_change(
+                        self.hass, action, hour=hour, minute=minute, second=0
+                    )
+                )
+            else:
+                track = async_track_sunrise if mode == START_MODE_SUNRISE else async_track_sunset
+                unsubs.append(track(self.hass, action, offset))
+        return unsubs
+
+    def start_on(self, day: Any, index: int = 0) -> datetime | None:
         """Orario di avvio (UTC) per un giorno locale, senza controllare la frequenza."""
-        mode = self.start_mode
+        spec = self._start_spec(index)
+        if spec is None:
+            return None
+        mode, (hour, minute), offset = spec
         if mode == START_MODE_TIME:
-            hour, minute = self._start_time()
             local = datetime.combine(
                 day, time(hour, minute), tzinfo=dt_util.get_default_time_zone()
             )
@@ -1102,7 +1139,7 @@ class IrrigationController:
         when = get_astral_event_date(self.hass, event, day)
         if when is None:
             return None
-        return when + self._start_offset()
+        return when + offset
 
     def zones_due(self, day: date) -> list[str]:
         """Zone da irrigare nel giorno (locale)."""
@@ -1119,9 +1156,10 @@ class IrrigationController:
                     continue
             elif zone_id not in self.zones or not self.zones[zone_id].irrigates_on(day):
                 continue
-            when = self.start_on(day)
-            if when is not None and when > now:
-                return when
+            times = [self.start_on(day, index) for index in self.start_indexes]
+            upcoming = [when for when in times if when is not None and when > now]
+            if upcoming:
+                return min(upcoming)
         return None
 
     @callback
@@ -1217,9 +1255,29 @@ class IrrigationController:
                     "min_minutes": zone.min_duration,
                     "max_minutes": zone.max_duration,
                     "formula_minutes": self.calculated_minutes(zone),
+                    **self._recent_watering(zone.zone_id),
                 }
                 for index, zone in enumerate(self.zones.values(), start=1)
             ],
+        }
+
+    def _recent_watering(self, zone_id: str) -> dict[str, Any]:
+        """Acqua data alla zona nelle ultime 24 ore (cicli e aperture manuali)."""
+        now = dt_util.utcnow()
+        liters = 0.0
+        last: datetime | None = None
+        for event in self.history.events_between(now - timedelta(hours=24), now):
+            data = event.zones.get(zone_id) if event.kind != KIND_BLOCK else None
+            if not data or not data.get("liters"):
+                continue
+            liters += float(data["liters"])
+            if last is None or event.end_dt > last:
+                last = event.end_dt
+        return {
+            "watered_last_24h_liters": round(liters, 1),
+            "hours_since_last_watering": (
+                round((now - last).total_seconds() / 3600, 1) if last else None
+            ),
         }
 
     async def async_analyze(self) -> AiResult:
@@ -1257,11 +1315,35 @@ class IrrigationController:
     # Programmazione
     # ------------------------------------------------------------------
     @callback
-    def _handle_start(self, _now: datetime | None = None) -> None:
+    def _handle_start(self, index: int = 0, _now: datetime | None = None) -> None:
         due = self.zones_due(dt_util.now().date())
         if not due:
             return
-        self.hass.async_create_task(self.async_start(SOURCE_SCHEDULE, zone_ids=due))
+        self.hass.async_create_task(self._async_scheduled_start(index, due))
+
+    async def _async_scheduled_start(self, index: int, due: list[str]) -> None:
+        """Partenza programmata; la seconda, con la soglia, solo se fa caldo."""
+        if index == 1 and not await self.async_hot_enough():
+            return
+        await self.async_start(SOURCE_SCHEDULE, zone_ids=due)
+
+    async def async_hot_enough(self) -> bool:
+        """Seconda partenza: la massima prevista supera la soglia? Senza dati, sì."""
+        threshold = self.config.get(CONF_START2_MIN_TEMP)
+        if threshold in (None, ""):
+            return True
+        forecast = await async_hourly_forecast(self.hass, self.config.get(CONF_WEATHER))
+        high = max_temperature(
+            self.outdoor_temperature(), forecast, START2_HOT_HOURS, dt_util.utcnow()
+        )
+        if high is None or high >= float(threshold):
+            return True
+        _LOGGER.info(
+            "Seconda partenza saltata: massima prevista %.1f °C sotto %.1f °C",
+            high,
+            float(threshold),
+        )
+        return False
 
     # ------------------------------------------------------------------
     # Avvio / arresto
