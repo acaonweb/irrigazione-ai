@@ -744,8 +744,6 @@ Home Assistant has a built-in dashboard for household consumption, **Energy**, w
 3. Pick the system's **Water total**, for the total water used by irrigation, or each zone's **Water total**, adding them one by one, to see usage per zone. Don't add both the system total and the zones, or the liters get counted twice.
 4. Save. **Energy** appears in the sidebar; the charts fill in from the first full hour after adding it (earlier history isn't rebuilt).
 
-If you also have a whole-house water meter, add that as the main source: the irrigation sensors then tell you how much of it goes to the garden.
-
 ## ❓ FAQ
 
 **Can I use it without sensors?** Yes. Weather and sensors are all optional. With the formula `{{ 20 }}` you get a fixed timer with scheduling, safety and log.

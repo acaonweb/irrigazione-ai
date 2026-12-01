@@ -743,8 +743,6 @@ Home Assistant ha una dashboard già pronta per i consumi di casa, **Energia**, 
 3. Scegli **Acqua totale** dell'impianto, per il consumo complessivo dell'irrigazione, oppure **Acqua totale** di ogni zona, aggiungendole una per una, per vedere i consumi separati. Non mettere sia il totale dell'impianto sia quelli delle zone, altrimenti i litri si contano due volte.
 4. Salva. Nella barra laterale compare **Energia**; i grafici si riempiono dalla prima ora completa dopo l'aggiunta (lo storico precedente non viene ricostruito).
 
-Se hai anche un contatore dell'acqua di casa, aggiungi quello come fonte principale: l'irrigazione ti serve per capire quanta parte del consumo va al giardino.
-
 ## ❓ Domande frequenti
 
 **Posso usarla senza sensori?** Sì. Meteo e sensori sono tutti facoltativi. Con la formula `{{ 20 }}` hai un timer fisso con programmazione, sicurezza e registro.
