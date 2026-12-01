@@ -4,6 +4,9 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+### Documentation
+- README: how to add the *Water total* sensors to the Energy dashboard; link to the website irrigazioneai.acaonweb.it.
+
 ## [0.18.0] - 2026-11-29
 
 ### Added
