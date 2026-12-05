@@ -4,6 +4,12 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+### Added
+- *Other notifications* also accepts **notify entities** (Telegram bot, ntfy, email/SMTP, Discord, phones…), sent with `notify.send_message`, besides classic notify actions such as `notify.pushover`.
+
+### Documentation
+- README: the most popular notification services, what to enter for each one and links to the official Home Assistant guides to add them.
+
 ## [0.20.0] - 2026-12-01
 
 ### Added

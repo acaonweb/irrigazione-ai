@@ -1982,9 +1982,20 @@ class IrrigationController:
             domain, _, name = service.partition(".")
             if not name:
                 domain, name = "notify", domain
+            target = f"{domain}.{name}"
             try:
-                await self.hass.services.async_call(
-                    domain, name, {"title": title, "message": message}, blocking=False
-                )
+                if domain == "notify" and self.hass.states.get(target) is not None:
+                    # Entità di notifica (Telegram, ntfy, email, telefono…): send_message
+                    await self.hass.services.async_call(
+                        "notify",
+                        "send_message",
+                        {"entity_id": target, "title": title, "message": message},
+                        blocking=False,
+                    )
+                else:
+                    # Azione di notifica classica: notify.pushover, notify.mobile_app_…
+                    await self.hass.services.async_call(
+                        domain, name, {"title": title, "message": message}, blocking=False
+                    )
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Notifica tramite %s fallita", service)
