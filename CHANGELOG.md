@@ -4,6 +4,8 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-05
+
 ### Added
 - *Other notifications* also accepts **notify entities** (Telegram bot, ntfy, email/SMTP, Discord, phones…), sent with `notify.send_message`, besides classic notify actions such as `notify.pushover`.
 
