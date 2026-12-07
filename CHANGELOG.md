@@ -4,6 +4,8 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.21.1] - 2026-12-07
+
 ### Fixed
 - Live Activity: each cycle (or valve opened by hand) now uses its own tag. iOS can turn updates sent with the tag of an activity that already ended into new activities, so with one fixed tag a cycle could show duplicate Live Activities. A summary still on screen is removed as soon as a new activity starts.
 
