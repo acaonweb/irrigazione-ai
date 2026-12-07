@@ -146,3 +146,24 @@ async def test_live_activity_12h(hass, valves) -> None:
     assert ("AM" in pushes[0].data["message"]) or ("PM" in pushes[0].data["message"])
     await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_new_tag_every_cycle(hass: HomeAssistant, valves, freezer) -> None:
+    """Ogni ciclo ha un tag suo; il riepilogo precedente si toglie subito."""
+    _entry, pushes = await _setup(hass, valves)
+    await hass.services.async_call(DOMAIN, "start", {"duration": 1}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    first_tag = pushes[0].data["data"]["tag"]
+    assert all(p.data["data"]["tag"] == first_tag for p in pushes)
+
+    # Nuovo ciclo mentre il riepilogo del primo è ancora visibile
+    freezer.tick(timedelta(minutes=1))
+    count = len(pushes)
+    await hass.services.async_call(DOMAIN, "start", {"duration": 1}, blocking=True)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    new = pushes[count:]
+    assert new[0].data["message"] == "clear_notification"
+    assert new[0].data["data"]["tag"] == first_tag
+    second_tag = new[1].data["data"]["tag"]
+    assert second_tag != first_tag
+    assert all(p.data["data"]["tag"] == second_tag for p in new[1:])

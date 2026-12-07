@@ -61,7 +61,10 @@ class LiveActivity:
         """Inizializza."""
         self.controller = controller
         self.hass = controller.hass
-        self.tag = f"irrigazione_ai_{controller.entry.entry_id}"
+        self._base_tag = f"irrigazione_ai_{controller.entry.entry_id}"
+        # Un tag nuovo per ogni attività: iOS non riusa il tag di un'attività già
+        # chiusa, e con lo stesso tag ogni aggiornamento può crearne una nuova
+        self.tag = self._base_tag
         self.active = False
         self._clear_unsub: Callable[[], None] | None = None
 
@@ -126,6 +129,8 @@ class LiveActivity:
             title = tr(self.hass, "live_running") + (" · AI" if c.ai_last_used else "")
         else:
             title = tr(self.hass, "live_valve_open")
+        if not self.active:
+            await self._new_tag()
         self._cancel_clear()
         self.active = True
         await self._send(
@@ -191,6 +196,13 @@ class LiveActivity:
                 await self.hass.services.async_call("notify", service, payload, blocking=False)
             except Exception:  # noqa: BLE001
                 _LOGGER.warning("Live Activity su notify.%s non riuscita", service)
+
+    async def _new_tag(self) -> None:
+        """Nuova attività: toglie subito il riepilogo precedente e cambia tag."""
+        if self._clear_unsub is not None:
+            self._cancel_clear()
+            await self._call_all({"message": "clear_notification", "data": {"tag": self.tag}})
+        self.tag = f"{self._base_tag}_{int(dt_util.utcnow().timestamp())}"
 
     def _cancel_clear(self) -> None:
         if self._clear_unsub is not None:
