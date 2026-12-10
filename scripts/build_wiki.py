@@ -263,7 +263,7 @@ def build(out_dir: Path) -> None:
             if item.name != ".git":
                 shutil.rmtree(item) if item.is_dir() else item.unlink()
     out_dir.mkdir(parents=True, exist_ok=True)
-    sidebar = ["**[Irrigazione AI](Home)**\n"]
+    sidebar = ["**[📚 Irrigazione AI · Docs](Home)**\n"]
     for lang in ("en", "it"):
         text = README[lang].read_text(encoding="utf-8")
         owner = anchor_map(lang, text)

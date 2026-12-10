@@ -2,6 +2,10 @@
   <img src="https://raw.githubusercontent.com/acaonweb/irrigazione-ai/main/custom_components/irrigazione_ai/brand/logo@2x.png" alt="Irrigazione AI" height="80">
 </p>
 
+<h1 align="center">Irrigazione AI — Documentation · Documentazione</h1>
+
+<p align="center"><i>Smart irrigation for Home Assistant · L'irrigazione intelligente per Home Assistant</i></p>
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/acaonweb/irrigazione-ai/main/docs/card.png" alt="Irrigazione AI cards" width="820">
 </p>
