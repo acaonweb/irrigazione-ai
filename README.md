@@ -16,7 +16,8 @@
 <p align="center">
   <b>The irrigation system that decides on its own how much water to give, zone by zone.</b><br>
   One wizard, no automations to write. Your own formula or an AI agronomist, Live Activities on your phone, a log of the liters used.<br><br>
-  🌐 <a href="https://irrigazioneai.acaonweb.it/?lang=en"><b>irrigazioneai.acaonweb.it</b></a> — the website, with every feature at a glance
+  🌐 <a href="https://irrigazioneai.acaonweb.it/?lang=en"><b>irrigazioneai.acaonweb.it</b></a> — the website, with every feature at a glance<br>
+  📚 <a href="https://github.com/acaonweb/irrigazione-ai/wiki"><b>Wiki</b></a> — the complete reference, page by page
 </p>
 
 <p align="center">

@@ -4,6 +4,9 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+### Documentation
+- New [wiki](https://github.com/acaonweb/irrigazione-ai/wiki), in English and Italian: the complete reference, generated from the READMEs and the wizard texts and published automatically on every change.
+
 ## [0.21.1] - 2026-12-07
 
 ### Fixed

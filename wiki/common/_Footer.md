@@ -1,0 +1,2 @@
+Irrigazione AI · MIT · [GitHub](https://github.com/acaonweb/irrigazione-ai) · [irrigazioneai.acaonweb.it](https://irrigazioneai.acaonweb.it) · [Changelog](https://github.com/acaonweb/irrigazione-ai/blob/main/CHANGELOG.md) · [☕ Buy me a coffee](https://buymeacoffee.com/acaonweb)
+<br><sub>This wiki is generated automatically from the README and the wizard texts. · Questa wiki è generata in automatico dal README e dai testi del wizard.</sub>

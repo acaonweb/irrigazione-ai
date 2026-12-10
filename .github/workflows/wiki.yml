@@ -1,0 +1,52 @@
+name: Wiki
+
+# La Wiki di GitHub si genera dai README, dai testi del wizard e dalle pagine
+# in wiki/ (scripts/build_wiki.py), e si pubblica a ogni modifica su main.
+# Prima volta: la Wiki va creata a mano dal sito (Wiki → Create the first page).
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - README.it.md
+      - wiki/**
+      - scripts/build_wiki.py
+      - custom_components/irrigazione_ai/translations/**
+      - custom_components/irrigazione_ai/const.py
+      - .github/workflows/wiki.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki
+  cancel-in-progress: false
+
+jobs:
+  wiki:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica la Wiki
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git clone "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" wiki-out || {
+            echo "::error::La Wiki non esiste ancora: aprila dal sito (scheda Wiki → Create the first page), salva una pagina qualsiasi e rilancia questo workflow."
+            exit 1
+          }
+      - name: Genera le pagine
+        run: python3 scripts/build_wiki.py wiki-out
+      - name: Pubblica
+        working-directory: wiki-out
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki già aggiornata."
+            exit 0
+          fi
+          git commit -m "Wiki aggiornata da ${GITHUB_SHA::7}"
+          git push
