@@ -168,7 +168,8 @@ def table(rows: list[tuple[str, str]], lang: str) -> str:
     lab = LABELS[lang]
     out = [f"| {lab['field']} | {lab['what']} |", "| --- | --- |"]
     for name, desc in rows:
-        out.append(f"| **{name}** | {desc.replace('|', '/').replace(chr(10), ' ')} |")
+        text = desc.replace("|", "/").replace(chr(10), " ").strip() or "—"
+        out.append(f"| **{name}** | {text} |")
     return "\n".join(out) + "\n"
 
 
