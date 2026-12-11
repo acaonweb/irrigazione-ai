@@ -4,6 +4,8 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-11
+
 ### Added
 - Card: in each zone's schedule, **today** is marked with a dot under its name and in bold, so you can see at a glance whether it waters today and how far the next active day is. It follows Home Assistant's time zone and moves by itself at midnight.
 
