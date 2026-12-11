@@ -122,6 +122,10 @@ const CONTROL_STYLE = `
           background: transparent; color: var(--primary-text-color); font: inherit; font-size: 11px; padding: 0; }
   .wday.on { background: var(--ia-blue); border-color: var(--ia-blue); color: #fff; font-weight: 600; }
   .wdays.dim .wday { opacity: .45; }
+  .wday.today { font-weight: 700; position: relative; }
+  .wday.today::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px;
+          margin-left: -2px; border-radius: 50%; background: var(--ia-blue); }
+  .wday.on.today::after { background: #fff; }
   .salt { font-size: 11px; color: var(--secondary-text-color); }
   .learn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
   .learn .ltxt { font-size: 12px; min-width: 0; }
@@ -237,6 +241,15 @@ class IrrigazioneAiBase extends HTMLElement {
   }
 
   _wd(d) { return d.toLocaleDateString(this._lang(), { weekday: "short" }); }
+  // Oggi ("mon"…"sun") nel fuso orario di Home Assistant
+  _today() {
+    try {
+      const tz = this._hass && this._hass.config ? this._hass.config.time_zone : undefined;
+      return new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: tz }).format(new Date()).toLowerCase().slice(0, 3);
+    } catch (e) {
+      return ["sun", "mon", "tue", "wed", "thu", "fri", "sat"][new Date().getDay()];
+    }
+  }
 
   // "oggi", "domani" o "ieri" se il giorno è vicino, altrimenti null
   _relDay(d) {
@@ -301,7 +314,8 @@ class IrrigazioneAiCard extends IrrigazioneAiBase {
     if (!map) { if (this._sig !== "none") { this._sig = "none"; this._empty(this._t().noEntity); } return; }
     this._dryAt = map.dry_threshold ?? 25;
     const batteries = map.zones.map((z) => this._battery(z.valve));
-    const sig = this._signature([...this._allIds(map), ...batteries]);
+    // Il giorno fa parte della firma: a mezzanotte "oggi" si sposta da solo
+    const sig = this._signature([...this._allIds(map), ...batteries]) + "|" + this._today();
     if (sig === this._sig) return;
     this._sig = sig;
     this._render(map, batteries);
@@ -401,6 +415,7 @@ class IrrigazioneAiCard extends IrrigazioneAiBase {
 
     const dname = (d) => t.days[d] || d;
     const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    const today = this._today();
     const modeBtns = [
       ["off", t.off, "mdi:power"], ["alternate", t.alternate, "mdi:swap-horizontal"],
       ["days", t.chosen, "mdi:calendar-week"], ["daily", t.daily, "mdi:calendar"],
@@ -423,7 +438,7 @@ class IrrigazioneAiCard extends IrrigazioneAiBase {
       } else {
         const active = mode === "daily" ? WEEK : (mode === "days" ? days : []);
         dayRow = `<div class="wdays ${mode === "days" ? "" : "dim"}">${WEEK.map((d) => `
-          <button class="wday ${active.includes(d) ? "on" : ""}" data-sched="${esc(z.schedule)}" data-day="${d}"
+          <button class="wday ${active.includes(d) ? "on" : ""} ${d === today ? "today" : ""}" data-sched="${esc(z.schedule)}" data-day="${d}"
             data-mode-now="${esc(mode)}" data-days="${esc(active.join(","))}">${dname(d)}</button>`).join("")}</div>`;
       }
       return `<div class="tile span12 sched">

@@ -152,7 +152,7 @@ They register themselves on install and need no mushroom, button-card or apexcha
   - the yellow *AI* and *Rain* buttons;
   - one tile per zone, with moisture (🔴 dry, 🟢 optimal, 💧 wet), planned and AI minutes, liters, end time and valve battery. It lights up blue with a swinging sprinkler while watering, and red when the soil is dry;
   - the manual timer row: the first button lets the formula or the AI decide, 15/30/60 fix the minutes of every zone ([details](#6b-the-manual-timer-the-15-30-60-buttons));
-  - the **schedule of each zone**: Off, every other day, Days, 7/7 and the weekdays to tap, with the next watering, plus the **self-learning** switch with the learned factor;
+  - the **schedule of each zone**: Off, every other day, Days, 7/7 and the weekdays to tap (today is marked with a dot under its name), with the next watering, plus the **self-learning** switch with the learned factor;
   - planned or AI durations, the AI decision with the *Analyze* button and the time remaining.
 - **`custom:irrigazione-ai-log-card`, the irrigation log:** compact, one row per event (cycles, manual openings, skipped cycles with the reason) with day, time and liters, plus the next planned watering. Tap a row to see each zone's minutes and liters; "Show all" expands the list.
 - **`custom:irrigazione-ai-moisture-card`, soil moisture of sensors of your choice:** the same chart with red, green and blue bands, for plants that aren't zones of the system (hand-watered pots, herbs…).

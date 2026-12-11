@@ -150,7 +150,7 @@ Si registrano da sole all'installazione e non richiedono mushroom, button-card o
   - i pulsanti gialli *AI* e *Pioggia*;
   - una scheda per zona, con umidità (🔴 secco, 🟢 ottimale, 💧 umido), minuti previsti e AI, litri, ora di fine e batteria della valvola. Si illumina di blu con l'irrigatore che oscilla mentre irriga, e di rosso se il terriccio è secco;
   - la riga del timer manuale: il primo pulsante lascia decidere formula o AI, 15/30/60 fissano i minuti di ogni zona ([dettagli](#6-bis-il-timer-manuale-i-pulsanti-15-30-60));
-  - la **programmazione di ogni zona**: Off, 1 sì 1 no, Giorni, 7/7 e i giorni della settimana da toccare, con la prossima irrigazione, più l'interruttore dell'**autoapprendimento** con il fattore appreso;
+  - la **programmazione di ogni zona**: Off, 1 sì 1 no, Giorni, 7/7 e i giorni della settimana da toccare (oggi ha un puntino sotto il nome), con la prossima irrigazione, più l'interruttore dell'**autoapprendimento** con il fattore appreso;
   - le durate previste o quelle dell'AI, la decisione dell'AI con il pulsante *Analizza* e il tempo rimanente.
 - **`custom:irrigazione-ai-log-card`, il registro delle irrigazioni:** compatto, una riga per evento (cicli, aperture manuali, cicli saltati con il motivo) con giorno, ora e litri, più la prossima irrigazione prevista. Tocca una riga per vedere minuti e litri di ogni zona; "Mostra tutti" espande la lista.
 - **`custom:irrigazione-ai-moisture-card`, umidità del terriccio di sensori a scelta:** lo stesso grafico con le fasce rosso, verde e blu, per piante che non sono zone dell'impianto (vasi annaffiati a mano, aromatiche…).
