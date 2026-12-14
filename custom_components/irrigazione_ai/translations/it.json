@@ -179,7 +179,7 @@
       },
       "ai_details": {
         "title": "Impostazioni del servizio AI",
-        "description": "🔑 Dove ottenere la API key (o come preparare il servizio): [{key_label}]({key_url})\n\nPrima di salvare viene inviata una piccola richiesta di prova per verificare i dati.",
+        "description": "🔑 Dove ottenere la API key (o come preparare il servizio): [{key_label}]({key_url})\n\nCon la chiave l'integrazione scarica l'elenco dei modelli che puoi usare (è gratuito). Con AI Task, prima di salvare viene inviata una piccola richiesta di prova per verificare i dati.",
         "data": {
           "ai_task_entity": "Entità AI Task",
           "ai_api_key": "API key",
@@ -193,7 +193,23 @@
           "ai_task_entity": "Creata da un'integrazione AI (OpenAI, Anthropic, Google, Ollama...) in Home Assistant",
           "ai_api_key": "Salvata nella configurazione di Home Assistant",
           "ai_base_url": "Per esempio http://192.168.1.10:11434",
-          "ai_model": "Nome del modello come lo chiama il servizio",
+          "ai_model": "Scegli dall'elenco o scrivi il nome come lo chiama il servizio",
+          "ai_on_error": "Cosa fare se l'AI non risponde o risponde male. In ogni caso arriva una notifica",
+          "ai_instructions": "Facoltative: piante, vasi, clima della zona... per esempio 'pomodori in vasi da 40 L, terrazzo ventoso'",
+          "ai_prompt": "Template Jinja con le istruzioni per l'AI. Variabili: data_json (tutti i dati), zones, weather_now, rain_last_hours, forecast_next_hours, notes, language. Il formato della risposta viene sempre aggiunto in fondo. Svuotalo per tornare al prompt predefinito"
+        }
+      },
+      "ai_model": {
+        "title": "Modello AI",
+        "description": "Scegli il modello dall'elenco, oppure scrivine il nome se non c'è (per esempio un modello appena uscito). In cima trovi quello consigliato.\n\nPrima di salvare viene inviata una piccola richiesta di prova per verificare i dati.",
+        "data": {
+          "ai_model": "Modello",
+          "ai_on_error": "Se l'analisi non riesce",
+          "ai_instructions": "Note per l'AI",
+          "ai_prompt": "Prompt dell'AI"
+        },
+        "data_description": {
+          "ai_model": "Scegli dall'elenco o scrivi il nome come lo chiama il servizio",
           "ai_on_error": "Cosa fare se l'AI non risponde o risponde male. In ogni caso arriva una notifica",
           "ai_instructions": "Facoltative: piante, vasi, clima della zona... per esempio 'pomodori in vasi da 40 L, terrazzo ventoso'",
           "ai_prompt": "Template Jinja con le istruzioni per l'AI. Variabili: data_json (tutti i dati), zones, weather_now, rain_last_hours, forecast_next_hours, notes, language. Il formato della risposta viene sempre aggiunto in fondo. Svuotalo per tornare al prompt predefinito"
@@ -325,7 +341,7 @@
       },
       "ai_details": {
         "title": "Impostazioni del servizio AI",
-        "description": "🔑 Dove ottenere la API key (o come preparare il servizio): [{key_label}]({key_url})\n\nPrima di salvare viene inviata una piccola richiesta di prova per verificare i dati.",
+        "description": "🔑 Dove ottenere la API key (o come preparare il servizio): [{key_label}]({key_url})\n\nCon la chiave l'integrazione scarica l'elenco dei modelli che puoi usare (è gratuito). Con AI Task, prima di salvare viene inviata una piccola richiesta di prova per verificare i dati.",
         "data": {
           "ai_task_entity": "Entità AI Task",
           "ai_api_key": "API key",
@@ -339,7 +355,23 @@
           "ai_task_entity": "Creata da un'integrazione AI (OpenAI, Anthropic, Google, Ollama...) in Home Assistant",
           "ai_api_key": "Salvata nella configurazione di Home Assistant",
           "ai_base_url": "Per esempio http://192.168.1.10:11434",
-          "ai_model": "Nome del modello come lo chiama il servizio",
+          "ai_model": "Scegli dall'elenco o scrivi il nome come lo chiama il servizio",
+          "ai_on_error": "Cosa fare se l'AI non risponde o risponde male. In ogni caso arriva una notifica",
+          "ai_instructions": "Facoltative: piante, vasi, clima della zona... per esempio 'pomodori in vasi da 40 L, terrazzo ventoso'",
+          "ai_prompt": "Template Jinja con le istruzioni per l'AI. Variabili: data_json (tutti i dati), zones, weather_now, rain_last_hours, forecast_next_hours, notes, language. Il formato della risposta viene sempre aggiunto in fondo. Svuotalo per tornare al prompt predefinito"
+        }
+      },
+      "ai_model": {
+        "title": "Modello AI",
+        "description": "Scegli il modello dall'elenco, oppure scrivine il nome se non c'è (per esempio un modello appena uscito). In cima trovi quello consigliato.\n\nPrima di salvare viene inviata una piccola richiesta di prova per verificare i dati.",
+        "data": {
+          "ai_model": "Modello",
+          "ai_on_error": "Se l'analisi non riesce",
+          "ai_instructions": "Note per l'AI",
+          "ai_prompt": "Prompt dell'AI"
+        },
+        "data_description": {
+          "ai_model": "Scegli dall'elenco o scrivi il nome come lo chiama il servizio",
           "ai_on_error": "Cosa fare se l'AI non risponde o risponde male. In ogni caso arriva una notifica",
           "ai_instructions": "Facoltative: piante, vasi, clima della zona... per esempio 'pomodori in vasi da 40 L, terrazzo ventoso'",
           "ai_prompt": "Template Jinja con le istruzioni per l'AI. Variabili: data_json (tutti i dati), zones, weather_now, rain_last_hours, forecast_next_hours, notes, language. Il formato della risposta viene sempre aggiunto in fondo. Svuotalo per tornare al prompt predefinito"

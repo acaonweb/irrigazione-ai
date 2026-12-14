@@ -443,11 +443,12 @@ Serve per esempio dopo un trapianto, quando vuoi dare per qualche giorno una dos
 1. **Scegli il servizio** nel passo *Analisi AI*:
    - **AI Task**: usa un'integrazione AI già configurata in Home Assistant (OpenAI, Google Gemini, Anthropic, Ollama…). È la scelta più semplice se ne hai già una;
    - **OpenAI, Anthropic, Gemini**: serve una **API key** del servizio. Il wizard mostra il link alla pagina dove crearla. Attenzione a copiare la **chiave segreta** (per OpenAI inizia con `sk-`, per Anthropic con `sk-ant-`, per Gemini con `AIza`) e non l'identificativo della chiave. Su OpenAI e Anthropic l'account deve avere un po' di credito prepagato (bastano pochi euro, vedi la FAQ sui costi);
-   - **Ollama**: un modello che gira gratis su un computer della tua rete. Indica l'indirizzo (per esempio `http://192.168.1.20:11434`) e il modello scaricato (per esempio `llama3.1`).
-2. Prima di salvare viene inviata **una richiesta di prova**: se qualcosa non va, l'errore del servizio compare nel form.
-3. Scegli **cosa fare se l'AI non risponde**: irrigare con la formula (consigliato), irrigare con la formula e spegnere l'AI, oppure saltare il ciclo.
-4. **Note per l'AI** (facoltative): tutto quello che non sta nei campi, per esempio "terrazzo molto ventoso", "vasi in terracotta che asciugano in fretta".
-5. Accendi l'interruttore **Analisi AI** (o il pulsante giallo *AI* della card) e premi **Analizza ora**: vedi cosa deciderebbe adesso, zona per zona, senza aprire le valvole.
+   - **Ollama**: un modello che gira gratis su un computer della tua rete. Indica l'indirizzo (per esempio `http://192.168.1.20:11434`).
+2. **Scegli il modello dalla tendina.** Con la chiave (o l'indirizzo di Ollama) l'integrazione scarica, gratis, l'elenco dei modelli che puoi usare: solo quelli che scrivono testo, in cima quello consigliato e poi i più recenti. Per Ollama vedi i modelli che hai scaricato. Se un modello non è nell'elenco (per esempio uno appena uscito) puoi scriverne il nome; se l'elenco non si riesce a scaricare, il campo diventa una casella di testo. Con AI Task non c'è niente da scegliere: il modello è quello dell'entità AI Task.
+3. Prima di salvare viene inviata **una richiesta di prova**: se qualcosa non va, l'errore del servizio compare nel form. Una chiave sbagliata viene scoperta già scaricando l'elenco.
+4. Scegli **cosa fare se l'AI non risponde**: irrigare con la formula (consigliato), irrigare con la formula e spegnere l'AI, oppure saltare il ciclo.
+5. **Note per l'AI** (facoltative): tutto quello che non sta nei campi, per esempio "terrazzo molto ventoso", "vasi in terracotta che asciugano in fretta".
+6. Accendi l'interruttore **Analisi AI** (o il pulsante giallo *AI* della card) e premi **Analizza ora**: vedi cosa deciderebbe adesso, zona per zona, senza aprire le valvole.
 
 L'AI viene interpellata **all'inizio di ogni ciclo**, programmato o avviato a mano, dopo il controllo della pioggia. Non viene interpellata se il timer manuale è attivo o se avvii con una durata fissa.
 
@@ -608,7 +609,7 @@ Quando sei pronto: **spegni** (non cancellare) le tue automazioni, riattiva le d
 | 2. Zone | Una o più zone: valvola, sensore del terriccio, portata, durata minima e massima, coefficiente, volume, esposizione, piante, quando irrigarla (spenta, un giorno sì e uno no, giorni scelti, tutti i giorni), autoapprendimento, sensore di portata e dose a litri facoltativi, formula propria facoltativa; in una sezione facoltativa, chiusa, più passate con la pausa fra l'una e l'altra |
 | 3. Programmazione | Formato di orari e date; partenza riferita al tramonto, all'alba (con scostamento in minuti, anche negativo) o a un orario fisso; in una sezione facoltativa, chiusa, una seconda partenza con la soglia "solo se fa caldo"; zone in parallelo o in sequenza, chiusura di sicurezza, chiusura al riavvio, dispositivi per la Live Activity, pagina da aprire, altre notifiche (per esempio Pushover), soglia dell'allarme terriccio secco, soglie di pioggia prevista, gelo e vento, obiettivo dell'autoapprendimento; in una sezione facoltativa, chiusa, pompa o valvola principale con il suo ritardo |
 | 4. Formula | Editor Jinja con anteprima dei minuti per zona |
-| 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |
+| 5. Analisi AI | Nessuna, AI Task, OpenAI, Anthropic, Gemini od Ollama; API key o indirizzo, poi il modello da una tendina con quelli che puoi usare; comportamento se l'AI non risponde; note per l'AI (piante, vasi, clima); editor del prompt |
 
 Tutto si può cambiare dopo da **Configura** (opzioni) e da **Aggiungi zona / Riconfigura** sulle singole zone.
 

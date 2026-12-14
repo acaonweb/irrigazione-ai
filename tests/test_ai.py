@@ -15,6 +15,17 @@ from custom_components.irrigazione_ai.controller import ZoneConfig
 from .conftest import VALVE_1, VALVE_2, WEATHER, install_fake_valves, make_entry
 
 OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
+OPENAI_MODELS = {
+    "data": [
+        {"id": "gpt-4.1-mini", "created": 100},
+        {"id": "gpt-5", "created": 300},
+        {"id": "gpt-4o-mini-tts", "created": 250},
+        {"id": "text-embedding-3-small", "created": 200},
+        {"id": "o4-mini", "created": 150},
+        {"id": "dall-e-3", "created": 50},
+    ]
+}
 AI_OPTIONS = {
     "ai_provider": "openai",
     "ai_api_key": "sk-test",
@@ -217,19 +228,26 @@ async def test_ai_wizard_step(hass: HomeAssistant, valves, aioclient_mock) -> No
     assert result["step_id"] == "ai_details"
     assert result["description_placeholders"]["key_url"] == "https://platform.openai.com/api-keys"
 
-    aioclient_mock.post(
-        OPENAI_URL, status=401,
+    # Chiave sbagliata: la rifiuta già l'elenco dei modelli
+    aioclient_mock.get(
+        OPENAI_MODELS_URL, status=401,
         json={"error": {"message": "Incorrect API key provided: sk-wrong."}},
     )
-    details = {"ai_api_key": "sk-wrong", "ai_model": "gpt-4.1-mini", "ai_on_error": "formula"}
-    result = await hass.config_entries.options.async_configure(result["flow_id"], details)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"ai_api_key": "sk-wrong"}
+    )
     assert result["errors"] == {"base": "invalid_auth"}
     assert "Incorrect API key provided" in result["description_placeholders"]["error"]
 
     aioclient_mock.clear_requests()
+    aioclient_mock.get(OPENAI_MODELS_URL, json=OPENAI_MODELS)
     aioclient_mock.post(OPENAI_URL, json=_openai_reply({"ok": True}))
     result = await hass.config_entries.options.async_configure(
-        result["flow_id"], details | {"ai_api_key": "  sk-good\n"}
+        result["flow_id"], {"ai_api_key": "  sk-good\n"}
+    )
+    assert result["step_id"] == "ai_model"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"ai_model": "gpt-4.1-mini", "ai_on_error": "formula"}
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
@@ -273,6 +291,7 @@ async def test_prompt_editor_in_options(hass: HomeAssistant, valves, aioclient_m
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     aioclient_mock.post(OPENAI_URL, json=_openai_reply({"ok": True}))
+    aioclient_mock.get(OPENAI_MODELS_URL, json=OPENAI_MODELS)
 
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(
@@ -283,13 +302,14 @@ async def test_prompt_editor_in_options(hass: HomeAssistant, valves, aioclient_m
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"formula": "{{ 20 }}"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "ai"})
     result = await hass.config_entries.options.async_configure(result["flow_id"], {"ai_provider": "openai"})
-    base = {"ai_api_key": "sk", "ai_model": "gpt-4.1-mini", "ai_on_error": "formula"}
+    result = await hass.config_entries.options.async_configure(result["flow_id"], {"ai_api_key": "sk"})
+    base = {"ai_model": "gpt-4.1-mini", "ai_on_error": "formula"}
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], base | {"ai_prompt": "{{ data.zones[0].inesistente * 2 }}"}
     )
     assert result["errors"] == {"ai_prompt": "prompt_invalid"}
-    assert aioclient_mock.call_count == 0  # nessuna chiamata con un prompt rotto
+    assert not any(m == "POST" for m, *_ in aioclient_mock.mock_calls)  # nessuna richiesta all'AI
 
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], base | {"ai_prompt": DEFAULT_AI_PROMPT}
@@ -322,3 +342,69 @@ async def test_plants_sent_to_ai(hass: HomeAssistant, valves, aioclient_mock) ->
     prompt = aioclient_mock.mock_calls[-1][2]["messages"][0]["content"]
     assert "rosmarino e lavanda" in prompt
     assert "drought-tolerant" in prompt
+
+
+async def test_model_list(hass: HomeAssistant, aioclient_mock) -> None:
+    """Elenco dei modelli: solo testo, il consigliato in cima, i più recenti prima."""
+    from custom_components.irrigazione_ai.ai import async_list_models
+
+    aioclient_mock.get(OPENAI_MODELS_URL, json=OPENAI_MODELS)
+    models = await async_list_models(hass, {"ai_provider": "openai", "ai_api_key": "sk"})
+    assert [m[0] for m in models] == ["gpt-4.1-mini", "gpt-5", "o4-mini"]
+
+    aioclient_mock.get(
+        "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+        json={"models": [
+            {"name": "models/gemini-2.5-pro", "displayName": "Gemini 2.5 Pro",
+             "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-flash", "displayName": "Gemini 2.5 Flash",
+             "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-embedding-001", "supportedGenerationMethods": ["embedContent"]},
+            {"name": "models/gemini-2.5-flash-image", "supportedGenerationMethods": ["generateContent"]},
+        ]},
+    )
+    models = await async_list_models(hass, {"ai_provider": "gemini", "ai_api_key": "k"})
+    assert [m[0] for m in models] == ["gemini-2.5-flash", "gemini-2.5-pro"]
+    assert models[0][1] == "Gemini 2.5 Flash (gemini-2.5-flash)"
+
+    aioclient_mock.get("http://localhost:11434/api/tags", json={"models": [{"name": "qwen3:8b"}]})
+    models = await async_list_models(hass, {"ai_provider": "ollama"})
+    assert models == [("qwen3:8b", "qwen3:8b")]
+
+
+async def test_model_dropdown_or_text(hass: HomeAssistant, valves, aioclient_mock) -> None:
+    """Con l'elenco la tendina (si può anche scrivere); senza elenco una casella di testo."""
+    from homeassistant.helpers import selector
+
+    entry = make_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    async def _to_model_step(models_reply: dict) -> dict:
+        aioclient_mock.clear_requests()
+        aioclient_mock.get(OPENAI_MODELS_URL, **models_reply)
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"weather_entity": WEATHER, "sunset_offset": 5,
+                                "run_mode": "parallel", "safety_minutes": 60,
+                                "close_on_startup": True, "notify_services": []},
+        )
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"formula": "{{ 20 }}"})
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"next_step_id": "ai"})
+        result = await hass.config_entries.options.async_configure(result["flow_id"], {"ai_provider": "openai"})
+        return await hass.config_entries.options.async_configure(result["flow_id"], {"ai_api_key": "sk"})
+
+    def _model_field(result: dict):
+        return next(v for k, v in result["data_schema"].schema.items() if k == "ai_model")
+
+    result = await _to_model_step({"json": OPENAI_MODELS})
+    field = _model_field(result)
+    assert isinstance(field, selector.SelectSelector)
+    assert field.config["custom_value"] is True
+    assert field.config["options"][0]["value"] == "gpt-4.1-mini"
+
+    # Elenco illeggibile (formato strano): si scrive il nome a mano, come prima
+    result = await _to_model_step({"json": {"data": "boh"}})
+    assert result["step_id"] == "ai_model"
+    assert isinstance(_model_field(result), selector.TextSelector)

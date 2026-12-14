@@ -229,7 +229,7 @@ def wizard(lang: str) -> str:
     selectors = {field: sel[key] for field, key in by_field.items() if key in sel}
     steps = tr["config"]["step"]
     out = ["## " + ("Every field" if lang == "en" else "Tutti i campi") + "\n"]
-    order = ["user", "zone", "schedule", "formula", "ai", "ai_details"]
+    order = ["user", "zone", "schedule", "formula", "ai", "ai_details", "ai_model"]
     for n, key in enumerate(order, 1):
         step = steps[key]
         title = re.sub(r"\s*\{[a-z_]+\}", "", step.get("title", key))

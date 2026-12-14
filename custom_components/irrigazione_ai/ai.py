@@ -367,6 +367,97 @@ async def _post(
         raise AiError("risposta non in formato JSON") from err
 
 
+async def _get(hass: HomeAssistant, url: str, headers: dict[str, str]) -> dict[str, Any]:
+    session = async_get_clientsession(hass)
+    try:
+        async with session.get(
+            url, headers=headers, timeout=aiohttp.ClientTimeout(total=AI_TIMEOUT)
+        ) as response:
+            body = await response.text()
+            if response.status in (401, 403) or (
+                response.status == 400 and "API key" in body
+            ):
+                raise AiAuthError(f"HTTP {response.status}: {_error_message(body)}")
+            if response.status >= 400:
+                raise AiError(f"HTTP {response.status}: {_error_message(body)}")
+            return json.loads(body)
+    except (aiohttp.ClientError, TimeoutError) as err:
+        raise AiConnectionError(f"servizio non raggiungibile: {err}") from err
+    except json.JSONDecodeError as err:
+        raise AiError("risposta non in formato JSON") from err
+
+
+# Modelli che non scrivono testo (voce, immagini, embedding…): fuori dalla tendina
+_NOT_TEXT = (
+    "audio", "realtime", "tts", "transcribe", "image", "embedding", "embed", "search",
+    "moderation", "dall-e", "whisper", "instruct", "live", "aqa", "veo", "imagen",
+)
+
+
+def _text_model(name: str) -> bool:
+    lowered = name.lower()
+    return not any(word in lowered for word in _NOT_TEXT)
+
+
+async def async_list_models(
+    hass: HomeAssistant, cfg: dict[str, Any]
+) -> list[tuple[str, str]]:
+    """Modelli disponibili per il provider: (nome da usare, nome da mostrare).
+
+    Il predefinito consigliato è sempre il primo. Chiedere l'elenco è gratuito
+    e verifica anche la chiave: una chiave sbagliata dà AiAuthError.
+    """
+    provider = cfg.get(CONF_AI_PROVIDER)
+    key = (cfg.get(CONF_AI_API_KEY) or "").strip()
+    models: list[tuple[str, str]] = []
+    try:
+        if provider == AI_OPENAI:
+            data = await _get(
+                hass, "https://api.openai.com/v1/models", {"Authorization": f"Bearer {key}"}
+            )
+            items = sorted(data.get("data", []), key=lambda m: m.get("created", 0), reverse=True)
+            models = [
+                (m["id"], m["id"])
+                for m in items
+                if m["id"].startswith(("gpt-", "o1", "o3", "o4", "chatgpt-"))
+                and _text_model(m["id"])
+            ]
+        elif provider == AI_ANTHROPIC:
+            data = await _get(
+                hass,
+                "https://api.anthropic.com/v1/models?limit=100",
+                {"x-api-key": key, "anthropic-version": "2023-06-01"},
+            )
+            models = [
+                (m["id"], f"{m.get('display_name') or m['id']} ({m['id']})")
+                for m in data.get("data", [])
+            ]
+        elif provider == AI_GEMINI:
+            data = await _get(
+                hass,
+                "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000",
+                {"x-goog-api-key": key},
+            )
+            for m in data.get("models", []):
+                name = str(m.get("name", "")).removeprefix("models/")
+                if (
+                    "generateContent" in m.get("supportedGenerationMethods", [])
+                    and name.startswith("gemini")
+                    and _text_model(name)
+                ):
+                    models.append((name, f"{m.get('displayName') or name} ({name})"))
+        elif provider == AI_OLLAMA:
+            base = (cfg.get(CONF_AI_BASE_URL) or DEFAULT_OLLAMA_URL).rstrip("/")
+            data = await _get(hass, f"{base}/api/tags", {})
+            models = [(m["name"], m["name"]) for m in data.get("models", [])]
+    except (KeyError, TypeError, AttributeError) as err:
+        raise AiError("elenco dei modelli in un formato inatteso") from err
+    # Il predefinito consigliato in cima, se il servizio lo offre
+    default = DEFAULT_AI_MODELS.get(provider, "")
+    first = [m for m in models if m[0] == default]
+    return first + [m for m in models if m[0] != default]
+
+
 async def _query_text(hass: HomeAssistant, cfg: dict[str, Any], prompt: str) -> str:
     """Invia il prompt al provider scelto e restituisce il testo della risposta."""
     provider = cfg.get(CONF_AI_PROVIDER)

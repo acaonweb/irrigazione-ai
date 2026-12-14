@@ -24,6 +24,7 @@ from .ai import (
     AiAuthError,
     AiConnectionError,
     AiError,
+    async_list_models,
     async_validate,
     build_prompt,
 )
@@ -771,55 +772,76 @@ def _ai_provider_schema(current: str | None) -> vol.Schema:
     )
 
 
-def _ai_details_schema(provider: str, defaults: dict[str, Any]) -> vol.Schema:
+def _ai_access_schema(provider: str, defaults: dict[str, Any]) -> vol.Schema:
+    """Primo passo del servizio AI: chiave API o indirizzo di Ollama."""
     fields: dict[Any, Any] = {}
-    if provider == AI_TASK:
+    if provider in AI_API_PROVIDERS:
+        fields[
+            vol.Required(CONF_AI_API_KEY, default=defaults.get(CONF_AI_API_KEY, vol.UNDEFINED))
+        ] = selector.TextSelector(
+            selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+        )
+    if provider == AI_OLLAMA:
         fields[
             vol.Required(
-                CONF_AI_TASK_ENTITY, default=defaults.get(CONF_AI_TASK_ENTITY, vol.UNDEFINED)
+                CONF_AI_BASE_URL, default=defaults.get(CONF_AI_BASE_URL, DEFAULT_OLLAMA_URL)
             )
-        ] = selector.EntitySelector(selector.EntitySelectorConfig(domain="ai_task"))
-    else:
-        if provider in AI_API_PROVIDERS:
-            fields[
-                vol.Required(
-                    CONF_AI_API_KEY, default=defaults.get(CONF_AI_API_KEY, vol.UNDEFINED)
-                )
-            ] = selector.TextSelector(
-                selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
-            )
-        if provider == AI_OLLAMA:
-            fields[
-                vol.Required(
-                    CONF_AI_BASE_URL, default=defaults.get(CONF_AI_BASE_URL, DEFAULT_OLLAMA_URL)
-                )
-            ] = selector.TextSelector(
-                selector.TextSelectorConfig(type=selector.TextSelectorType.URL)
-            )
-        model_default = defaults.get(CONF_AI_MODEL)
-        if not model_default or defaults.get(CONF_AI_PROVIDER) != provider:
-            model_default = DEFAULT_AI_MODELS.get(provider, "")
-        fields[vol.Required(CONF_AI_MODEL, default=model_default)] = selector.TextSelector()
-    fields[
+        ] = selector.TextSelector(selector.TextSelectorConfig(type=selector.TextSelectorType.URL))
+    return vol.Schema(fields)
+
+
+def _ai_behaviour_fields(defaults: dict[str, Any]) -> dict[Any, Any]:
+    """Campi comuni a tutti i servizi: errore, note, prompt."""
+    return {
         vol.Required(
             CONF_AI_ON_ERROR, default=defaults.get(CONF_AI_ON_ERROR, DEFAULT_AI_ON_ERROR)
-        )
-    ] = selector.SelectSelector(
-        selector.SelectSelectorConfig(
-            options=AI_ON_ERROR_OPTIONS, translation_key="ai_on_error"
-        )
-    )
-    fields[
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=AI_ON_ERROR_OPTIONS, translation_key="ai_on_error"
+            )
+        ),
         vol.Optional(
             CONF_AI_INSTRUCTIONS,
             description={"suggested_value": defaults.get(CONF_AI_INSTRUCTIONS)},
-        )
-    ] = selector.TextSelector(selector.TextSelectorConfig(multiline=True))
-    fields[
+        ): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
         vol.Optional(
             CONF_AI_PROMPT, default=defaults.get(CONF_AI_PROMPT) or DEFAULT_AI_PROMPT
+        ): selector.TemplateSelector(),
+    }
+
+
+def _ai_task_schema(defaults: dict[str, Any]) -> vol.Schema:
+    """AI Task: l'entità sceglie già il modello, tutto in un passo."""
+    fields: dict[Any, Any] = {
+        vol.Required(
+            CONF_AI_TASK_ENTITY, default=defaults.get(CONF_AI_TASK_ENTITY, vol.UNDEFINED)
+        ): selector.EntitySelector(selector.EntitySelectorConfig(domain="ai_task"))
+    }
+    fields.update(_ai_behaviour_fields(defaults))
+    return vol.Schema(fields)
+
+
+def _ai_model_schema(
+    provider: str, defaults: dict[str, Any], models: list[tuple[str, str]]
+) -> vol.Schema:
+    """Secondo passo: il modello (tendina da scegliere o scrivere) e il resto."""
+    model = defaults.get(CONF_AI_MODEL)
+    if not model or defaults.get(CONF_AI_PROVIDER) != provider:
+        model = DEFAULT_AI_MODELS.get(provider, "")
+    if models:
+        options = [selector.SelectOptionDict(value=v, label=label) for v, label in models]
+        if model and model not in {v for v, _l in models}:
+            options.insert(0, selector.SelectOptionDict(value=model, label=model))
+        model_selector: Any = selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options, custom_value=True, mode=selector.SelectSelectorMode.DROPDOWN
+            )
         )
-    ] = selector.TemplateSelector()
+    else:
+        # Elenco non disponibile: si scrive a mano, come prima
+        model_selector = selector.TextSelector()
+    fields: dict[Any, Any] = {vol.Required(CONF_AI_MODEL, default=model): model_selector}
+    fields.update(_ai_behaviour_fields(defaults))
     return vol.Schema(fields)
 
 
@@ -882,21 +904,57 @@ class _AiStepsMixin:
             description_placeholders={f"{k}_url": v for k, v in AI_KEY_URLS.items()},
         )
 
+    def _ai_placeholders(self, provider: str) -> dict[str, str]:
+        placeholders = {"error": "", "provider": provider, "key_url": AI_KEY_URLS.get(provider, "")}
+        placeholders["key_label"] = placeholders["key_url"].split("://")[-1].removeprefix("www.")
+        return placeholders
+
     async def async_step_ai_details(self, user_input: dict[str, Any] | None = None):
-        """Dati del provider, verificati con una richiesta di prova."""
+        """Accesso al servizio: chiave API o indirizzo (per AI Task, tutto qui)."""
+        provider = self._ai[CONF_AI_PROVIDER]
+        if provider == AI_TASK:
+            return await self._async_ai_settings("ai_details", user_input)
+        errors: dict[str, str] = {}
+        placeholders = self._ai_placeholders(provider)
+        if user_input is not None:
+            access = {CONF_AI_PROVIDER: provider}
+            for key in (CONF_AI_API_KEY, CONF_AI_BASE_URL):
+                if isinstance(user_input.get(key), str):
+                    access[key] = user_input[key].strip()
+            try:
+                self._models = await async_list_models(self.hass, access)
+            except AiAuthError as err:
+                errors["base"] = "invalid_auth"
+                placeholders["error"] = str(err)
+            except AiConnectionError as err:
+                errors["base"] = "cannot_connect"
+                placeholders["error"] = str(err)
+            except AiError:
+                # Elenco illeggibile: il modello si scriverà a mano
+                self._models = []
+            if not errors:
+                self._ai = access
+                return await self.async_step_ai_model()
+        defaults = {**self._ai_defaults(), **(user_input or {})}
+        return self.async_show_form(
+            step_id="ai_details",
+            data_schema=_ai_access_schema(provider, defaults),
+            errors=errors,
+            description_placeholders=placeholders,
+        )
+
+    async def async_step_ai_model(self, user_input: dict[str, Any] | None = None):
+        """Modello dalla tendina e comportamento, verificati con una richiesta di prova."""
+        return await self._async_ai_settings("ai_model", user_input)
+
+    async def _async_ai_settings(self, step_id: str, user_input: dict[str, Any] | None):
         provider = self._ai[CONF_AI_PROVIDER]
         errors: dict[str, str] = {}
-        placeholders = {
-            "error": "",
-            "provider": provider,
-            "key_url": AI_KEY_URLS.get(provider, ""),
-        }
-        placeholders["key_label"] = placeholders["key_url"].split("://")[-1].removeprefix("www.")
+        placeholders = self._ai_placeholders(provider)
         if user_input is not None:
-            candidate = _clean_prompt({CONF_AI_PROVIDER: provider, **user_input})
-            for key in (CONF_AI_API_KEY, CONF_AI_MODEL, CONF_AI_BASE_URL):
-                if isinstance(candidate.get(key), str):
-                    candidate[key] = candidate[key].strip()
+            candidate = _clean_prompt({**self._ai, **user_input})
+            if isinstance(candidate.get(CONF_AI_MODEL), str):
+                candidate[CONF_AI_MODEL] = candidate[CONF_AI_MODEL].strip()
             try:
                 build_prompt(
                     self.hass,
@@ -924,11 +982,13 @@ class _AiStepsMixin:
                 self._ai = candidate
                 return await self.async_step_finish()
         defaults = {**self._ai_defaults(), **(user_input or {})}
+        schema = (
+            _ai_task_schema(defaults)
+            if provider == AI_TASK
+            else _ai_model_schema(provider, defaults, getattr(self, "_models", []))
+        )
         return self.async_show_form(
-            step_id="ai_details",
-            data_schema=_ai_details_schema(provider, defaults),
-            errors=errors,
-            description_placeholders=placeholders,
+            step_id=step_id, data_schema=schema, errors=errors, description_placeholders=placeholders
         )
 
 
