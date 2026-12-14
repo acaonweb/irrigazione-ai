@@ -4,6 +4,8 @@ What changed in each version of Irrigazione AI. The notes of each GitHub release
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-14
+
 ### Added
 - **AI model dropdown**: after the API key (or the Ollama address), the wizard fetches the models available to you, for free, and shows them in a list: only text models, the recommended one first, then the newest; for Ollama, the models you've downloaded. You can still type a name that isn't in the list, and if the list can't be fetched the field is a text box as before. The AI service step is now two screens: access first, then model and behavior. A wrong key is caught already when fetching the list.
 
